@@ -1,1 +1,2176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tallygrid — Cloud To-Do List &amp; Focus Studio</title>
+  <style>
+    :root {
+      --bg: #0B0E14;
+      --surface: #121722;
+      --surface-high: #19202F;
+      --surface-highest: #222B3E;
+      --outline: #2A354B;
+      --outline-subtle: #1E2636;
+      --primary: #2EE6A6;
+      --on-primary: #04261B;
+      --primary-container: #0D382B;
+      --secondary: #4F8BFF;
+      --tertiary: #9C7BFF;
+      --text: #F1F5F9;
+      --text-muted: #94A3B8;
+      --urgent: #FF5C77;
+      --high: #FF8A4C;
+      --medium: #FFC145;
+      --low: #4F8BFF;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at top right, rgba(46, 230, 166, 0.08), transparent 36%),
+                  radial-gradient(circle at bottom left, rgba(79, 139, 255, 0.08), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .app-shell {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 16px 18px 84px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(18, 23, 34, 0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--outline-subtle);
+      border-radius: 18px;
+      position: sticky;
+      top: 10px;
+      z-index: 30;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: var(--primary-container);
+      border: 1px solid rgba(46, 230, 166, 0.35);
+      display: grid;
+      place-items: center;
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(46, 230, 166, 0.14);
+      border: 1px solid rgba(46, 230, 166, 0.35);
+      color: var(--primary);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .btn-primary:hover {
+      background: #42edb1;
+    }
+
+    .btn-outline {
+      background: var(--surface-high);
+      border: 1px solid var(--outline);
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--primary);
+    }
+
+    .btn-danger {
+      background: rgba(255, 92, 119, 0.12);
+      border: 1px solid rgba(255, 92, 119, 0.4);
+      color: var(--urgent);
+    }
+
+    .avatar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 4px 12px 4px 5px;
+      border-radius: 999px;
+      background: var(--surface-high);
+      border: 1px solid var(--outline);
+    }
+
+    .avatar-circle {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--primary-container);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      overflow: hidden;
+    }
+
+    .avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--outline-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .notice-banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(79, 139, 255, 0.12);
+      border: 1px solid rgba(79, 139, 255, 0.35);
+      color: #D7E5FF;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .notice-banner.error {
+      background: rgba(255, 92, 119, 0.14);
+      border-color: rgba(255, 92, 119, 0.45);
+      color: #FFD5DC;
+    }
+
+    /* Auth Screen */
+    .auth-wrapper {
+      max-width: 560px;
+      margin: 40px auto 0;
+    }
+
+    .auth-hero-card {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding: 28px;
+    }
+
+    .auth-headline {
+      margin: 0;
+      font-size: 32px;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      color: #FFFFFF;
+    }
+
+    .auth-desc {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--surface-high);
+      border: 1px solid var(--outline);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .pill.active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* PIN Lock Screen */
+    .pin-screen {
+      max-width: 420px;
+      margin: 34px auto 0;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 28px 22px;
+    }
+
+    .pin-lock-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 999px;
+      background: var(--primary-container);
+      border: 1px solid rgba(46, 230, 166, 0.45);
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      color: var(--primary);
+    }
+
+    .pin-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .pin-subtitle {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .pin-dots {
+      display: flex;
+      gap: 14px;
+      margin: 6px 0;
+    }
+
+    .pin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: var(--surface-highest);
+      border: 1.5px solid var(--outline);
+      transition: background-color 0.1s ease, border-color 0.1s ease;
+    }
+
+    .pin-dot.filled {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .pin-dot.error {
+      background: var(--urgent);
+      border-color: var(--urgent);
+    }
+
+    .pin-error-text {
+      min-height: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--urgent);
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 68px);
+      gap: 14px;
+      justify-content: center;
+    }
+
+    .key-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 999px;
+      background: var(--surface-high);
+      border: 1px solid var(--outline);
+      font-size: 22px;
+      font-weight: 600;
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+    }
+
+    .key-btn.secondary {
+      background: var(--surface);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .key-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Main Workspace */
+    .tabs-bar {
+      display: flex;
+      gap: 10px;
+      margin: 18px 0 14px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-height: 46px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--outline-subtle);
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .tab-btn.active {
+      background: var(--primary-container);
+      border-color: rgba(46, 230, 166, 0.45);
+      color: var(--primary);
+    }
+
+    .momentum-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, rgba(46, 230, 166, 0.08), rgba(79, 139, 255, 0.06)), var(--surface);
+    }
+
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stat-box {
+      min-width: 82px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-high);
+      border: 1px solid var(--outline);
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--surface-high);
+      border: 1px solid var(--outline);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .quick-add-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .date-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 18px 2px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .date-heading.overdue {
+      color: var(--urgent);
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--outline-subtle);
+      border-radius: 16px;
+    }
+
+    .task-row:hover {
+      border-color: var(--outline);
+    }
+
+    .check-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2px solid var(--outline);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--on-primary);
+    }
+
+    .check-btn.done {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .task-main {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .task-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .task-title.done {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .task-meta {
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .task-meta.overdue {
+      color: var(--urgent);
+    }
+
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+      background: var(--surface-high);
+      border: 1px solid transparent;
+    }
+
+    .icon-btn.active {
+      color: var(--primary);
+      border-color: rgba(46, 230, 166, 0.35);
+    }
+
+    /* Focus Stopwatch */
+    .focus-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 26px 20px;
+      text-align: center;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 230px;
+      height: 230px;
+      display: grid;
+      place-items: center;
+    }
+
+    .ring-center {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stopwatch-time {
+      font-size: 44px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: #FFFFFF;
+    }
+
+    .progress-track {
+      width: 100%;
+      max-width: 420px;
+      height: 10px;
+      background: var(--surface-highest);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      z-index: 60;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--outline);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .auth-headline {
+        font-size: 26px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark">T</div>
+        <span class="brand-title">Tallygrid</span>
+        <span class="sync-badge" id="syncBadge">Cloud Sync</span>
+      </div>
+
+      <div class="topbar-actions">
+        <a
+          class="btn btn-outline"
+          href="https://ais-pre-f4daupkvpnrcyoel6z3e4c-661430036111.asia-northeast1.run.app"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Open Streamed Android App
+        </a>
+        <a class="btn btn-outline" href="./Tallygrid.apk" download="Tallygrid.apk">
+          Download APK
+        </a>
+        <button id="accountTriggerBtn" class="avatar-btn hidden" type="button">
+          <span class="avatar-circle" id="topAvatar">T</span>
+          <span id="topUserName" style="font-size:13px;font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Account</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="globalNotice" class="notice-banner hidden"></div>
+
+    <!-- Auth View -->
+    <section id="authView" class="auth-wrapper">
+      <div class="card auth-hero-card">
+        <div class="chip-row">
+          <span class="pill active">Real-time Cloud Sync</span>
+          <span class="pill">Subtasks &amp; Recurrence</span>
+          <span class="pill">Focus Stopwatch</span>
+          <span class="pill">6-Digit Account PIN</span>
+        </div>
+        <h1 class="auth-headline">Master your momentum in Tallygrid.</h1>
+        <p class="auth-desc">
+          Sign in with your Google account to view and manage your synced tasks, custom lists,
+          focus sessions, and 6-digit PIN lock directly from your web browser.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <button id="googleSignInBtn" class="btn btn-primary" type="button" style="flex:1;min-width:220px;min-height:48px;">
+            Sign in with Google
+          </button>
+          <a
+            class="btn btn-outline"
+            href="https://ais-pre-f4daupkvpnrcyoel6z3e4c-661430036111.asia-northeast1.run.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="min-height:48px;"
+          >
+            Launch Browser Stream
+          </a>
+        </div>
+        <p id="envHintText" class="auth-desc" style="font-size:12px;">
+          All tasks and security settings are isolated to your signed-in Google account.
+        </p>
+      </div>
+    </section>
+
+    <!-- Checking Security View -->
+    <section id="checkingPinView" class="card pin-screen hidden">
+      <div class="pin-lock-icon">...</div>
+      <h2 class="pin-title">Checking account security…</h2>
+      <p class="pin-subtitle">Verifying your Tallygrid cloud security settings.</p>
+    </section>
+
+    <!-- PIN Lock Screen -->
+    <section id="pinLockView" class="card pin-screen hidden">
+      <div class="pin-lock-icon">&#128274;</div>
+      <div id="pinLockUserEmail" class="pill"></div>
+      <h2 class="pin-title">Enter 6-Digit PIN</h2>
+      <p class="pin-subtitle">Verify the PIN bound to your Google account to access your tasks.</p>
+      <div id="pinLockDots" class="pin-dots"></div>
+      <div id="pinLockError" class="pin-error-text"></div>
+      <div id="pinLockKeypad" class="keypad"></div>
+      <button id="pinLockSignOutBtn" class="btn btn-outline" type="button">Sign Out</button>
+    </section>
+
+    <!-- Main Unlocked Workspace -->
+    <section id="workspaceView" class="hidden">
+      <div class="tabs-bar">
+        <button id="tabTasksBtn" class="tab-btn active" type="button">Tasks</button>
+        <button id="tabFocusBtn" class="tab-btn" type="button">Focus Stopwatch</button>
+      </div>
+
+      <!-- Tasks Panel -->
+      <div id="tasksPanel">
+        <div class="card momentum-card">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:0.05em;">Daily Momentum</div>
+            <div id="momentumSummary" style="font-size:20px;font-weight:700;margin-top:4px;color:#FFFFFF;">Ready for liftoff</div>
+          </div>
+          <div class="stats-row">
+            <div class="stat-box"><div id="statDone" class="stat-val">0/0</div><div class="stat-lbl">Done</div></div>
+            <div class="stat-box"><div id="statRate" class="stat-val">0%</div><div class="stat-lbl">Rate</div></div>
+            <div class="stat-box"><div id="statFocus" class="stat-val">0m</div><div class="stat-lbl">Focus</div></div>
+            <div class="stat-box"><div id="statLists" class="stat-val">0</div><div class="stat-lbl">Lists</div></div>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <input id="searchInput" class="input" type="search" placeholder="Search tasks, notes, or #tags..." style="flex:2;min-width:200px;" />
+          <select id="sortSelect" class="select" style="flex:1;min-width:160px;">
+            <option value="SMART">Sort: Smart Order</option>
+            <option value="PRIORITY">Sort: Priority</option>
+            <option value="DUE_DATE">Sort: Due Date</option>
+            <option value="RECENT">Sort: Recently Updated</option>
+            <option value="ALPHABETICAL">Sort: Alphabetical</option>
+          </select>
+        </div>
+
+        <div id="smartFilterRow" class="chip-row" style="margin-bottom:10px;"></div>
+        <div id="projectsRow" class="chip-row" style="margin-bottom:14px;"></div>
+
+        <div class="quick-add-bar">
+          <input id="quickAddInput" class="input" type="text" maxlength="140" placeholder="Add a task..." />
+          <button id="quickAddBtn" class="btn btn-primary" type="button">Add</button>
+          <button id="newTaskDetailsBtn" class="btn btn-outline" type="button">Full Editor</button>
+        </div>
+
+        <div id="tasksFeed" class="task-list"></div>
+      </div>
+
+      <!-- Focus Panel -->
+      <div id="focusPanel" class="hidden">
+        <div class="card focus-card">
+          <div id="focusGoalChip" class="pill active">STOPWATCH · 25M GOAL</div>
+          <div class="ring-wrap">
+            <svg width="230" height="230" viewBox="0 0 230 230">
+              <circle cx="115" cy="115" r="98" stroke="#222B3E" stroke-width="14" fill="none"></circle>
+              <circle
+                id="focusRingArc"
+                cx="115"
+                cy="115"
+                r="98"
+                stroke="#2EE6A6"
+                stroke-width="14"
+                stroke-linecap="round"
+                fill="none"
+                stroke-dasharray="615.75"
+                stroke-dashoffset="615.75"
+                transform="rotate(-90 115 115)"
+              ></circle>
+            </svg>
+            <div class="ring-center">
+              <div id="stopwatchClock" class="stopwatch-time">00:00</div>
+              <div id="stopwatchPercentLabel" style="font-size:13px;font-weight:700;color:var(--primary);">0% of 25m</div>
+            </div>
+          </div>
+
+          <div class="progress-track">
+            <div id="stopwatchBar" class="progress-fill"></div>
+          </div>
+
+          <div id="focusSelectedTaskHint" style="font-size:14px;color:var(--text-muted);">
+            Choose an active task below before starting the stopwatch.
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+            <button id="focusToggleBtn" class="btn btn-primary" type="button">Start Stopwatch</button>
+            <button id="focusFinishBtn" class="btn btn-outline" type="button">Finish &amp; Log</button>
+            <button id="focusResetBtn" class="btn btn-outline" type="button">Reset</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div style="font-size:15px;font-weight:700;margin-bottom:10px;">Select Task to Focus</div>
+          <div id="focusTaskPicker" class="task-list"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Task Editor Modal -->
+  <div id="taskModal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="taskModalTitle" class="modal-title">New Task</h3>
+        <button id="closeTaskModalBtn" class="icon-btn" type="button">&times;</button>
+      </div>
+      <div>
+        <label class="field-label" for="editTitle">Task title</label>
+        <input id="editTitle" class="input" type="text" maxlength="140" placeholder="What needs your focus?" />
+      </div>
+      <div>
+        <label class="field-label" for="editNotes">Notes</label>
+        <textarea id="editNotes" class="textarea" rows="3" maxlength="2000" placeholder="Links, context, or details..."></textarea>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="editPriority">Priority</label>
+          <select id="editPriority" class="select">
+            <option value="LOW">Low</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="HIGH">High</option>
+            <option value="URGENT">Urgent</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="editRecurrence">Recurrence</label>
+          <select id="editRecurrence" class="select">
+            <option value="NONE">One-time</option>
+            <option value="DAILY">Daily</option>
+            <option value="WEEKLY">Weekly</option>
+            <option value="MONTHLY">Monthly</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="editDueDate">Due Date</label>
+          <input id="editDueDate" class="input" type="date" />
+        </div>
+        <div>
+          <label class="field-label" for="editProject">Cloud List</label>
+          <select id="editProject" class="select"></select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="editFocusGoal">Focus Goal (minutes)</label>
+          <select id="editFocusGoal" class="select">
+            <option value="15">15 min</option>
+            <option value="25">25 min</option>
+            <option value="45">45 min</option>
+            <option value="60">60 min</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="editTags">Tags (comma separated)</label>
+          <input id="editTags" class="input" type="text" placeholder="e.g. deep-work, launch" />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+        <button id="deleteTaskBtn" class="btn btn-danger hidden" type="button">Delete</button>
+        <button id="saveTaskBtn" class="btn btn-primary" type="button" style="flex:1;">Save Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create List Modal -->
+  <div id="projectModal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title">Create Cloud List</h3>
+        <button id="closeProjectModalBtn" class="icon-btn" type="button">&times;</button>
+      </div>
+      <div>
+        <label class="field-label" for="newProjectName">List name</label>
+        <input id="newProjectName" class="input" type="text" maxlength="50" placeholder="e.g. Product Launch" />
+      </div>
+      <div>
+        <label class="field-label" for="newProjectColor">Accent color</label>
+        <select id="newProjectColor" class="select">
+          <option value="#2EE6A6">Electric Mint</option>
+          <option value="#4F8BFF">Cobalt Blue</option>
+          <option value="#9C7BFF">Violet Pulse</option>
+          <option value="#FF8A4C">Amber Orange</option>
+          <option value="#FF5C77">Coral Red</option>
+        </select>
+      </div>
+      <button id="createProjectBtn" class="btn btn-primary" type="button">Create List</button>
+    </div>
+  </div>
+
+  <!-- Account Modal -->
+  <div id="accountModal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title">Account &amp; Security</h3>
+        <button id="closeAccountModalBtn" class="icon-btn" type="button">&times;</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="modalAvatar" class="avatar-circle" style="width:48px;height:48px;font-size:18px;">T</div>
+        <div>
+          <div id="modalUserName" style="font-weight:700;font-size:16px;">Tallygrid Member</div>
+          <div id="modalUserEmail" style="font-size:13px;color:var(--text-muted);"></div>
+        </div>
+      </div>
+
+      <div class="card" style="background:var(--surface-high);padding:14px;">
+        <div style="font-weight:700;font-size:14px;">Account 6-Digit PIN</div>
+        <div id="accountPinStatusText" style="font-size:12px;color:var(--primary);margin-top:4px;"></div>
+        <div id="accountPinNoteText" style="font-size:12px;color:var(--text-muted);margin-top:6px;line-height:1.45;"></div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button id="accountPinActionBtn" class="btn btn-primary" type="button" style="flex:1;"></button>
+          <button id="accountLockNowBtn" class="btn btn-outline hidden" type="button">Lock Now</button>
+        </div>
+      </div>
+
+      <button id="accountSignOutBtn" class="btn btn-danger" type="button">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- Manage PIN Modal -->
+  <div id="pinManageModal" class="modal-backdrop hidden">
+    <div class="modal-panel" style="max-width:390px;text-align:center;align-items:center;">
+      <div class="modal-header" style="width:100%;">
+        <h3 id="pinManageTitle" class="modal-title">Set 6-Digit PIN</h3>
+        <button id="closePinManageBtn" class="icon-btn" type="button">&times;</button>
+      </div>
+      <div id="pinManageBanner" class="notice-banner" style="width:100%;margin-top:0;">
+        Once enabled, this 6-digit PIN cannot be disabled—only changed.
+      </div>
+      <div id="pinManageStepLabel" style="font-size:14px;font-weight:600;color:#FFFFFF;"></div>
+      <div id="pinManageDots" class="pin-dots"></div>
+      <div id="pinManageError" class="pin-error-text"></div>
+      <div id="pinManageKeypad" class="keypad"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      onAuthStateChanged,
+      signInWithPopup,
+      signOut as firebaseSignOut
+    } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js";
+    import {
+      collection,
+      deleteDoc,
+      deleteField,
+      doc,
+      getFirestore,
+      onSnapshot,
+      serverTimestamp,
+      setDoc,
+      updateDoc
+    } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCuWfCdA4s-o5WmBgDtpP7gdiAS0WCydVQ",
+      authDomain: "gen-lang-client-0654627592.firebaseapp.com",
+      projectId: "gen-lang-client-0654627592",
+      storageBucket: "gen-lang-client-0654627592.firebasestorage.app",
+      messagingSenderId: "816892502533"
+    };
+    const FIRESTORE_DATABASE_ID = "ai-studio-android-cadence-b07230c7-2d54-4332-b9d0-7e81d38cc115";
+    const FOCUS_GOALS_KEY = "tallygrid_web_focus_goals";
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app, FIRESTORE_DATABASE_ID);
+
+    const state = {
+      user: null,
+      pinResolved: false,
+      pinConfig: null,
+      unlocked: false,
+      failedAttempts: 0,
+      lockoutUntil: 0,
+      lockInput: "",
+      tasks: [],
+      projects: [],
+      smartFilter: "ALL",
+      selectedProjectId: null,
+      searchQuery: "",
+      sortOption: "SMART",
+      activeTab: "TASKS",
+      editingTaskId: null,
+      focusGoals: JSON.parse(localStorage.getItem(FOCUS_GOALS_KEY) || "{}"),
+      stopwatch: {
+        linkedTaskId: null,
+        elapsedSeconds: 0,
+        targetMinutes: 25,
+        running: false,
+        targetNotified: false,
+        timerId: null
+      },
+      unsubPin: null,
+      unsubTasks: null,
+      unsubProjects: null,
+      pinManage: {
+        mode: "SET",
+        step: 0,
+        currentPin: "",
+        newPin: "",
+        digits: "",
+        busy: false
+      }
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showNotice(msg, isError = false) {
+      const box = $("globalNotice");
+      if (!msg) {
+        box.classList.add("hidden");
+        box.textContent = "";
+        return;
+      }
+      box.textContent = msg;
+      box.classList.toggle("error", isError);
+      box.classList.remove("hidden");
+    }
+
+    if (window.location.protocol === "file:") {
+      $("envHintText").textContent =
+        "Opened from local file://. Google Sign-In requires serving over http://localhost (for example: python3 -m http.server 8000) or using the Streamed Android App link above.";
+    }
+
+    // WebCrypto PBKDF2-HMAC-SHA256 matching PinSecurityHelper.kt
+    function bytesToBase64(bytes) {
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    }
+
+    function base64ToBytes(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function constantTimeEquals(a, b) {
+      if (a.length !== b.length) return false;
+      let diff = 0;
+      for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+      return diff === 0;
+    }
+
+    async function derivePbkdf2(pin, saltBytes, iterations) {
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(pin),
+        "PBKDF2",
+        false,
+        ["deriveBits"]
+      );
+      const bits = await crypto.subtle.deriveBits(
+        { name: "PBKDF2", salt: saltBytes, iterations, hash: "SHA-256" },
+        keyMaterial,
+        256
+      );
+      return new Uint8Array(bits);
+    }
+
+    async function hashPin(pin) {
+      const salt = new Uint8Array(16);
+      crypto.getRandomValues(salt);
+      const iterations = 120000;
+      const digest = await derivePbkdf2(pin, salt, iterations);
+      return {
+        pinHash: bytesToBase64(digest),
+        salt: bytesToBase64(salt),
+        iterations
+      };
+    }
+
+    async function verifyPin(pin, config) {
+      if (!/^\d{6}$/.test(pin) || !config || !config.pinHash || !config.salt) return false;
+      const iter = Number(config.iterations || 120000);
+      if (iter < 100000 || iter > 500000) return false;
+      try {
+        const saltBytes = base64ToBytes(config.salt);
+        const expected = base64ToBytes(config.pinHash);
+        const actual = await derivePbkdf2(pin, saltBytes, iter);
+        return constantTimeEquals(actual, expected);
+      } catch {
+        return false;
+      }
+    }
+
+    function buildKeypad(containerEl, onDigit, onBackspace, onClear) {
+      containerEl.replaceChildren();
+      const layout = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "CLR", "0", "DEL"];
+      for (const item of layout) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "key-btn" + (item === "CLR" || item === "DEL" ? " secondary" : "");
+        btn.textContent = item;
+        btn.addEventListener("click", () => {
+          if (item === "CLR") onClear();
+          else if (item === "DEL") onBackspace();
+          else onDigit(item);
+        });
+        containerEl.appendChild(btn);
+      }
+    }
+
+    function renderDots(containerEl, count, isError) {
+      containerEl.replaceChildren();
+      for (let i = 0; i < 6; i++) {
+        const dot = document.createElement("div");
+        dot.className = "pin-dot";
+        if (i < count) dot.classList.add("filled");
+        if (isError) dot.classList.add("error");
+        containerEl.appendChild(dot);
+      }
+    }
+
+    function renderPinLockScreen() {
+      const email = state.user?.email || "Signed in with Google";
+      $("pinLockUserEmail").textContent = email;
+      const now = Date.now();
+      const lockedOut = now < state.lockoutUntil;
+      renderDots($("pinLockDots"), state.lockInput.length, Boolean($("pinLockError").textContent) || lockedOut);
+      if (lockedOut) {
+        const secs = Math.ceil((state.lockoutUntil - now) / 1000);
+        $("pinLockError").textContent = "Too many attempts. Wait " + secs + "s";
+      }
+    }
+
+    buildKeypad(
+      $("pinLockKeypad"),
+      async (digit) => {
+        if (Date.now() < state.lockoutUntil) {
+          renderPinLockScreen();
+          return;
+        }
+        $("pinLockError").textContent = "";
+        if (state.lockInput.length < 6) {
+          state.lockInput += digit;
+          renderPinLockScreen();
+        }
+        if (state.lockInput.length === 6) {
+          const pin = state.lockInput;
+          const valid = await verifyPin(pin, state.pinConfig);
+          if (valid) {
+            state.failedAttempts = 0;
+            state.lockoutUntil = 0;
+            state.lockInput = "";
+            state.unlocked = true;
+            syncListenersAndViews();
+          } else {
+            state.lockInput = "";
+            state.failedAttempts += 1;
+            if (state.failedAttempts >= 5) {
+              state.failedAttempts = 0;
+              state.lockoutUntil = Date.now() + 30000;
+              $("pinLockError").textContent = "Too many attempts. Wait 30s";
+            } else {
+              $("pinLockError").textContent = "Incorrect PIN (" + (5 - state.failedAttempts) + " attempts left)";
+            }
+            renderPinLockScreen();
+          }
+        }
+      },
+      () => {
+        state.lockInput = state.lockInput.slice(0, -1);
+        renderPinLockScreen();
+      },
+      () => {
+        state.lockInput = "";
+        $("pinLockError").textContent = "";
+        renderPinLockScreen();
+      }
+    );
+
+    function syncViewsOnly() {
+      const signedIn = Boolean(state.user);
+      $("accountTriggerBtn").classList.toggle("hidden", !signedIn || (state.pinConfig && !state.unlocked));
+      $("authView").classList.toggle("hidden", signedIn);
+      $("checkingPinView").classList.toggle("hidden", !(signedIn && !state.pinResolved));
+      $("pinLockView").classList.toggle("hidden", !(signedIn && state.pinResolved && state.pinConfig && !state.unlocked));
+      const workspaceOpen = signedIn && state.pinResolved && (!state.pinConfig || state.unlocked);
+      $("workspaceView").classList.toggle("hidden", !workspaceOpen);
+
+      if (signedIn && state.user) {
+        const displayName = state.user.displayName || "Tallygrid Member";
+        $("topUserName").textContent = displayName;
+        $("modalUserName").textContent = displayName;
+        $("modalUserEmail").textContent = state.user.email || "";
+        const initial = displayName.trim().charAt(0).toUpperCase() || "T";
+        for (const el of [$("topAvatar"), $("modalAvatar")]) {
+          el.replaceChildren();
+          if (state.user.photoURL) {
+            const img = document.createElement("img");
+            img.src = state.user.photoURL;
+            img.alt = displayName;
+            el.appendChild(img);
+          } else {
+            el.textContent = initial;
+          }
+        }
+      }
+
+      if (!$("pinLockView").classList.contains("hidden")) {
+        renderPinLockScreen();
+      }
+      if (workspaceOpen) {
+        renderWorkspace();
+      }
+    }
+
+    function detachDataListeners() {
+      if (state.unsubTasks) {
+        state.unsubTasks();
+        state.unsubTasks = null;
+      }
+      if (state.unsubProjects) {
+        state.unsubProjects();
+        state.unsubProjects = null;
+      }
+    }
+
+    function syncListenersAndViews() {
+      const uid = state.user?.uid;
+      const canReadData = Boolean(uid && state.pinResolved && (!state.pinConfig || state.unlocked));
+      if (canReadData && !state.unsubTasks) {
+        state.unsubTasks = onSnapshot(
+          collection(db, "users", uid, "tasks"),
+          (snap) => {
+            state.tasks = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            renderWorkspace();
+          },
+          (err) => showNotice("Unable to sync tasks: " + err.message, true)
+        );
+        state.unsubProjects = onSnapshot(
+          collection(db, "users", uid, "projects"),
+          (snap) => {
+            state.projects = snap.docs
+              .map((d) => ({ id: d.id, ...d.data() }))
+              .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+            renderWorkspace();
+          },
+          (err) => showNotice("Unable to sync lists: " + err.message, true)
+        );
+      } else if (!canReadData) {
+        detachDataListeners();
+      }
+      syncViewsOnly();
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (state.unsubPin) {
+        state.unsubPin();
+        state.unsubPin = null;
+      }
+      detachDataListeners();
+      state.user = user;
+      state.pinResolved = false;
+      state.pinConfig = null;
+      state.unlocked = false;
+      state.lockInput = "";
+      state.failedAttempts = 0;
+      state.lockoutUntil = 0;
+      $("pinLockError").textContent = "";
+      state.tasks = [];
+      state.projects = [];
+      stopStopwatch();
+
+      if (!user) {
+        syncViewsOnly();
+        return;
+      }
+
+      syncViewsOnly();
+      state.unsubPin = onSnapshot(
+        doc(db, "users", user.uid, "security", "pin"),
+        (snap) => {
+          state.pinConfig = snap.exists() ? snap.data() : null;
+          state.pinResolved = true;
+          syncListenersAndViews();
+        },
+        (err) => {
+          state.pinResolved = true;
+          showNotice("Security check warning: " + err.message, true);
+          syncListenersAndViews();
+        }
+      );
+    });
+
+    $("googleSignInBtn").addEventListener("click", async () => {
+      showNotice("");
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        const msg = err?.code === "auth/unauthorized-domain"
+          ? "This domain is not yet authorized in Firebase Authentication. Add this hostname in Firebase Console -> Authentication -> Settings -> Authorized domains, or launch the Streamed Android App above."
+          : (err?.message || "Google Sign-In failed");
+        showNotice(msg, true);
+      }
+    });
+
+    async function doSignOut() {
+      detachDataListeners();
+      if (state.unsubPin) {
+        state.unsubPin();
+        state.unsubPin = null;
+      }
+      stopStopwatch();
+      await firebaseSignOut(auth);
+    }
+
+    $("pinLockSignOutBtn").addEventListener("click", doSignOut);
+    $("accountSignOutBtn").addEventListener("click", () => {
+      $("accountModal").classList.add("hidden");
+      doSignOut();
+    });
+
+    // Formatting & grouping helpers
+    function startOfDay(ms) {
+      const d = new Date(ms);
+      d.setHours(0, 0, 0, 0);
+      return d.getTime();
+    }
+
+    function endOfToday() {
+      const d = new Date();
+      d.setHours(23, 59, 59, 999);
+      return d.getTime();
+    }
+
+    function dateHeadingFor(dueAtMillis) {
+      if (!dueAtMillis) return { key: Number.MAX_SAFE_INTEGER, label: "No Due Date", overdue: false };
+      const todayStart = startOfDay(Date.now());
+      const dayKey = startOfDay(dueAtMillis);
+      const oneDay = 86400000;
+      const short = new Date(dayKey).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      let label;
+      if (dayKey === todayStart) label = "Today · " + short;
+      else if (dayKey === todayStart + oneDay) label = "Tomorrow · " + short;
+      else if (dayKey === todayStart - oneDay) label = "Yesterday · " + short;
+      else label = new Date(dayKey).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      return { key: dayKey, label, overdue: dayKey < todayStart };
+    }
+
+    const PRIORITY_WEIGHT = { LOW: 0, MEDIUM: 1, HIGH: 2, URGENT: 3 };
+
+    function sortTasks(list) {
+      const opt = state.sortOption;
+      return list.sort((a, b) => {
+        if (Boolean(a.completed) !== Boolean(b.completed)) return a.completed ? 1 : -1;
+        if (opt === "PRIORITY") {
+          return (PRIORITY_WEIGHT[b.priority] || 1) - (PRIORITY_WEIGHT[a.priority] || 1);
+        }
+        if (opt === "DUE_DATE") {
+          return (a.dueAtMillis || Number.MAX_SAFE_INTEGER) - (b.dueAtMillis || Number.MAX_SAFE_INTEGER);
+        }
+        if (opt === "ALPHABETICAL") {
+          return (a.title || "").localeCompare(b.title || "");
+        }
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+        const pDiff = (PRIORITY_WEIGHT[b.priority] || 1) - (PRIORITY_WEIGHT[a.priority] || 1);
+        if (pDiff !== 0) return pDiff;
+        return (a.dueAtMillis || Number.MAX_SAFE_INTEGER) - (b.dueAtMillis || Number.MAX_SAFE_INTEGER);
+      });
+    }
+
+    function renderWorkspace() {
+      const total = state.tasks.length;
+      const done = state.tasks.filter((t) => t.completed).length;
+      const focusMins = state.tasks.reduce((sum, t) => sum + Number(t.focusMinutes || 0), 0);
+      const rate = total === 0 ? 0 : Math.round((done * 100) / total);
+
+      $("statDone").textContent = done + "/" + total;
+      $("statRate").textContent = rate + "%";
+      $("statFocus").textContent = focusMins + "m";
+      $("statLists").textContent = String(state.projects.length);
+      $("momentumSummary").textContent = total === 0
+        ? "Ready for liftoff"
+        : done + " of " + total + " completed";
+
+      // Smart filters
+      const smartFilters = [
+        ["ALL", "All"],
+        ["TODAY", "Today"],
+        ["UPCOMING", "Upcoming"],
+        ["PRIORITY", "High & Urgent"],
+        ["COMPLETED", "Completed"]
+      ];
+      const sfRow = $("smartFilterRow");
+      sfRow.replaceChildren();
+      for (const [key, label] of smartFilters) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pill" + (state.smartFilter === key ? " active" : "");
+        btn.textContent = label;
+        btn.addEventListener("click", () => {
+          state.smartFilter = key;
+          renderWorkspace();
+        });
+        sfRow.appendChild(btn);
+      }
+
+      // Projects row
+      const pRow = $("projectsRow");
+      pRow.replaceChildren();
+      for (const proj of state.projects) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "pill" + (state.selectedProjectId === proj.id ? " active" : "");
+        const dot = document.createElement("span");
+        dot.style.cssText = "width:8px;height:8px;border-radius:999px;display:inline-block;";
+        dot.style.backgroundColor = proj.colorHex || "#2EE6A6";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = proj.name || "List";
+        chip.append(dot, nameSpan);
+        chip.addEventListener("click", () => {
+          state.selectedProjectId = state.selectedProjectId === proj.id ? null : proj.id;
+          renderWorkspace();
+        });
+        pRow.appendChild(chip);
+      }
+      const addListBtn = document.createElement("button");
+      addListBtn.type = "button";
+      addListBtn.className = "pill";
+      addListBtn.textContent = "+ New List";
+      addListBtn.addEventListener("click", () => {
+        $("newProjectName").value = "";
+        $("projectModal").classList.remove("hidden");
+      });
+      pRow.appendChild(addListBtn);
+
+      // Filtered feed
+      const todayEnd = endOfToday();
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = state.tasks.filter((task) => {
+        if (state.selectedProjectId && task.projectId !== state.selectedProjectId) return false;
+        if (state.smartFilter === "TODAY" && (task.completed || !task.dueAtMillis || task.dueAtMillis > todayEnd)) return false;
+        if (state.smartFilter === "UPCOMING" && (task.completed || !task.dueAtMillis || task.dueAtMillis <= todayEnd)) return false;
+        if (state.smartFilter === "PRIORITY" && (task.completed || (task.priority !== "HIGH" && task.priority !== "URGENT"))) return false;
+        if (state.smartFilter === "COMPLETED" && !task.completed) return false;
+        if (q) {
+          const hay = [task.title || "", task.notes || "", ...(task.tags || [])].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const feed = $("tasksFeed");
+      feed.replaceChildren();
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "card";
+        empty.style.textAlign = "center";
+        empty.style.color = "var(--text-muted)";
+        empty.textContent = total === 0 ? "Your Tallygrid cloud workspace is clear. Add a task above." : "No matching tasks for this filter.";
+        feed.appendChild(empty);
+      } else if (state.smartFilter === "ALL") {
+        const groups = new Map();
+        for (const t of filtered) {
+          const info = dateHeadingFor(t.dueAtMillis);
+          if (!groups.has(info.key)) groups.set(info.key, { info, items: [] });
+          groups.get(info.key).items.push(t);
+        }
+        const ordered = Array.from(groups.values()).sort((a, b) => a.info.key - b.info.key);
+        for (const grp of ordered) {
+          const hdr = document.createElement("div");
+          const hasActiveOverdue = grp.items.some((t) => !t.completed && grp.info.overdue);
+          hdr.className = "date-heading" + (hasActiveOverdue ? " overdue" : "");
+          const left = document.createElement("span");
+          left.textContent = grp.info.label;
+          const right = document.createElement("span");
+          right.textContent = String(grp.items.length);
+          hdr.append(left, right);
+          feed.appendChild(hdr);
+          for (const task of sortTasks(grp.items)) {
+            feed.appendChild(buildTaskRow(task));
+          }
+        }
+      } else {
+        for (const task of sortTasks(filtered)) {
+          feed.appendChild(buildTaskRow(task));
+        }
+      }
+
+      renderFocusSection();
+    }
+
+    function buildTaskRow(task) {
+      const row = document.createElement("div");
+      row.className = "task-row";
+
+      const check = document.createElement("button");
+      check.type = "button";
+      check.className = "check-btn" + (task.completed ? " done" : "");
+      check.textContent = task.completed ? "\u2713" : "";
+      check.title = task.completed ? "Mark incomplete" : "Mark complete";
+      check.addEventListener("click", () => toggleTaskCompletion(task));
+
+      const main = document.createElement("div");
+      main.className = "task-main";
+      main.addEventListener("click", () => openTaskModal(task));
+
+      const title = document.createElement("div");
+      title.className = "task-title" + (task.completed ? " done" : "");
+      title.textContent = task.title || "";
+
+      const parts = [];
+      if (task.priority && task.priority !== "MEDIUM") parts.push(task.priority);
+      const proj = state.projects.find((p) => p.id === task.projectId);
+      if (proj) parts.push(proj.name);
+      let overdue = false;
+      if (task.dueAtMillis) {
+        const info = dateHeadingFor(task.dueAtMillis);
+        overdue = info.overdue && !task.completed;
+        parts.push(overdue ? "Overdue (" + info.label + ")" : info.label);
+      }
+      if (task.recurrence && task.recurrence !== "NONE") parts.push(task.recurrence);
+      if (task.focusMinutes > 0) parts.push(task.focusMinutes + "m focus");
+      if (Array.isArray(task.tags) && task.tags.length > 0) parts.push("#" + task.tags[0]);
+
+      const meta = document.createElement("div");
+      meta.className = "task-meta" + (overdue ? " overdue" : "");
+      meta.textContent = parts.join(" · ");
+
+      main.append(title, meta);
+
+      const actions = document.createElement("div");
+      actions.className = "task-actions";
+
+      const pinBtn = document.createElement("button");
+      pinBtn.type = "button";
+      pinBtn.className = "icon-btn" + (task.pinned ? " active" : "");
+      pinBtn.textContent = "\u2605";
+      pinBtn.title = "Pin task";
+      pinBtn.addEventListener("click", () => toggleTaskPinned(task));
+      actions.appendChild(pinBtn);
+
+      if (!task.completed) {
+        const focusBtn = document.createElement("button");
+        focusBtn.type = "button";
+        focusBtn.className = "icon-btn";
+        focusBtn.textContent = "\u25B6";
+        focusBtn.title = "Focus on task";
+        focusBtn.addEventListener("click", () => {
+          selectFocusTask(task.id);
+          switchTab("FOCUS");
+        });
+        actions.appendChild(focusBtn);
+      }
+
+      row.append(check, main, actions);
+      return row;
+    }
+
+    // Firestore Task & List CRUD matching firestore.rules
+    async function createTaskPayload(fields) {
+      const uid = state.user?.uid;
+      if (!uid) return;
+      const newRef = doc(collection(db, "users", uid, "tasks"));
+      const payload = {
+        userId: uid,
+        title: fields.title.trim().slice(0, 140),
+        notes: (fields.notes || "").trim().slice(0, 2000),
+        completed: Boolean(fields.completed),
+        pinned: Boolean(fields.pinned),
+        priority: fields.priority || "MEDIUM",
+        recurrence: fields.recurrence || "NONE",
+        tags: fields.tags || [],
+        subtasks: fields.subtasks || [],
+        estimatedPomodoros: 1,
+        completedPomodoros: 0,
+        focusMinutes: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      };
+      if (fields.projectId) payload.projectId = fields.projectId;
+      if (fields.dueAtMillis) payload.dueAtMillis = fields.dueAtMillis;
+      await setDoc(newRef, payload);
+      return newRef.id;
+    }
+
+    async function quickAdd() {
+      const raw = $("quickAddInput").value.trim();
+      if (!raw || !state.user) return;
+      $("quickAddInput").value = "";
+      try {
+        await createTaskPayload({
+          title: raw,
+          projectId: state.selectedProjectId || null,
+          dueAtMillis: state.smartFilter === "TODAY" ? endOfToday() : null,
+          priority: state.smartFilter === "PRIORITY" ? "HIGH" : "MEDIUM"
+        });
+      } catch (err) {
+        showNotice("Failed to add task: " + err.message, true);
+      }
+    }
+
+    $("quickAddBtn").addEventListener("click", quickAdd);
+    $("quickAddInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") quickAdd();
+    });
+
+    async function toggleTaskCompletion(task) {
+      const uid = state.user?.uid;
+      if (!uid) return;
+      const next = !task.completed;
+      try {
+        await updateDoc(doc(db, "users", uid, "tasks", task.id), {
+          completed: next,
+          completedAtMillis: next ? Date.now() : deleteField(),
+          updatedAt: serverTimestamp()
+        });
+      } catch (err) {
+        showNotice("Could not update task: " + err.message, true);
+      }
+    }
+
+    async function toggleTaskPinned(task) {
+      const uid = state.user?.uid;
+      if (!uid) return;
+      try {
+        await updateDoc(doc(db, "users", uid, "tasks", task.id), {
+          pinned: !task.pinned,
+          updatedAt: serverTimestamp()
+        });
+      } catch (err) {
+        showNotice("Could not pin task: " + err.message, true);
+      }
+    }
+
+    function openTaskModal(task = null) {
+      state.editingTaskId = task ? task.id : null;
+      $("taskModalTitle").textContent = task ? "Edit Task" : "New Task";
+      $("editTitle").value = task ? (task.title || "") : $("quickAddInput").value;
+      $("editNotes").value = task ? (task.notes || "") : "";
+      $("editPriority").value = task ? (task.priority || "MEDIUM") : "MEDIUM";
+      $("editRecurrence").value = task ? (task.recurrence || "NONE") : "NONE";
+      if (task?.dueAtMillis) {
+        const d = new Date(task.dueAtMillis);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        $("editDueDate").value = yyyy + "-" + mm + "-" + dd;
+      } else {
+        $("editDueDate").value = "";
+      }
+      $("editTags").value = task && Array.isArray(task.tags) ? task.tags.join(", ") : "";
+      $("editFocusGoal").value = String(task ? (state.focusGoals[task.id] || 25) : 25);
+
+      const projSel = $("editProject");
+      projSel.replaceChildren();
+      const noneOpt = document.createElement("option");
+      noneOpt.value = "";
+      noneOpt.textContent = "No List";
+      projSel.appendChild(noneOpt);
+      for (const p of state.projects) {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.name || "List";
+        projSel.appendChild(opt);
+      }
+      projSel.value = task?.projectId || state.selectedProjectId || "";
+      $("deleteTaskBtn").classList.toggle("hidden", !task);
+      $("taskModal").classList.remove("hidden");
+    }
+
+    $("newTaskDetailsBtn").addEventListener("click", () => openTaskModal(null));
+    $("closeTaskModalBtn").addEventListener("click", () => $("taskModal").classList.add("hidden"));
+
+    $("saveTaskBtn").addEventListener("click", async () => {
+      const uid = state.user?.uid;
+      const title = $("editTitle").value.trim();
+      if (!uid || !title) return;
+      const dueStr = $("editDueDate").value;
+      let dueAtMillis = null;
+      if (dueStr) {
+        const parsed = new Date(dueStr + "T17:00:00");
+        if (!Number.isNaN(parsed.getTime())) dueAtMillis = parsed.getTime();
+      }
+      const tags = $("editTags").value
+        .split(",")
+        .map((s) => s.trim().slice(0, 30))
+        .filter(Boolean)
+        .slice(0, 8);
+      const goalMins = Number($("editFocusGoal").value) || 25;
+      const projectId = $("editProject").value || null;
+
+      try {
+        if (!state.editingTaskId) {
+          const newId = await createTaskPayload({
+            title,
+            notes: $("editNotes").value,
+            priority: $("editPriority").value,
+            recurrence: $("editRecurrence").value,
+            projectId,
+            dueAtMillis,
+            tags
+          });
+          if (newId && goalMins !== 25) {
+            state.focusGoals[newId] = goalMins;
+            localStorage.setItem(FOCUS_GOALS_KEY, JSON.stringify(state.focusGoals));
+          }
+          $("quickAddInput").value = "";
+        } else {
+          const taskId = state.editingTaskId;
+          state.focusGoals[taskId] = goalMins;
+          localStorage.setItem(FOCUS_GOALS_KEY, JSON.stringify(state.focusGoals));
+          await updateDoc(doc(db, "users", uid, "tasks", taskId), {
+            title: title.slice(0, 140),
+            notes: $("editNotes").value.trim().slice(0, 2000),
+            priority: $("editPriority").value,
+            recurrence: $("editRecurrence").value,
+            projectId: projectId || deleteField(),
+            dueAtMillis: dueAtMillis || deleteField(),
+            tags,
+            updatedAt: serverTimestamp()
+          });
+          if (state.stopwatch.linkedTaskId === taskId) {
+            state.stopwatch.targetMinutes = goalMins;
+            renderFocusSection();
+          }
+        }
+        $("taskModal").classList.add("hidden");
+      } catch (err) {
+        showNotice("Failed to save task: " + err.message, true);
+      }
+    });
+
+    $("deleteTaskBtn").addEventListener("click", async () => {
+      const uid = state.user?.uid;
+      if (!uid || !state.editingTaskId) return;
+      try {
+        await deleteDoc(doc(db, "users", uid, "tasks", state.editingTaskId));
+        $("taskModal").classList.add("hidden");
+      } catch (err) {
+        showNotice("Failed to delete task: " + err.message, true);
+      }
+    });
+
+    $("closeProjectModalBtn").addEventListener("click", () => $("projectModal").classList.add("hidden"));
+    $("createProjectBtn").addEventListener("click", async () => {
+      const uid = state.user?.uid;
+      const name = $("newProjectName").value.trim().slice(0, 50);
+      if (!uid || !name) return;
+      try {
+        await setDoc(doc(collection(db, "users", uid, "projects")), {
+          userId: uid,
+          name,
+          colorHex: $("newProjectColor").value || "#2EE6A6",
+          iconKey: "folder",
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+        $("projectModal").classList.add("hidden");
+      } catch (err) {
+        showNotice("Failed to create list: " + err.message, true);
+      }
+    });
+
+    $("searchInput").addEventListener("input", (e) => {
+      state.searchQuery = e.target.value;
+      renderWorkspace();
+    });
+    $("sortSelect").addEventListener("change", (e) => {
+      state.sortOption = e.target.value;
+      renderWorkspace();
+    });
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      $("tabTasksBtn").classList.toggle("active", tab === "TASKS");
+      $("tabFocusBtn").classList.toggle("active", tab === "FOCUS");
+      $("tasksPanel").classList.toggle("hidden", tab !== "TASKS");
+      $("focusPanel").classList.toggle("hidden", tab !== "FOCUS");
+      renderFocusSection();
+    }
+
+    $("tabTasksBtn").addEventListener("click", () => switchTab("TASKS"));
+    $("tabFocusBtn").addEventListener("click", () => switchTab("FOCUS"));
+
+    // Focus Stopwatch
+    function selectFocusTask(taskId) {
+      stopStopwatch();
+      state.stopwatch.linkedTaskId = taskId;
+      state.stopwatch.elapsedSeconds = 0;
+      state.stopwatch.targetNotified = false;
+      state.stopwatch.targetMinutes = Number(state.focusGoals[taskId] || 25);
+      renderFocusSection();
+    }
+
+    function stopStopwatch() {
+      if (state.stopwatch.timerId) {
+        clearInterval(state.stopwatch.timerId);
+        state.stopwatch.timerId = null;
+      }
+      state.stopwatch.running = false;
+    }
+
+    function formatClock(secs) {
+      const hrs = Math.floor(secs / 3600);
+      const mins = Math.floor((secs % 3600) / 60);
+      const rem = secs % 60;
+      const mm = String(mins).padStart(2, "0");
+      const ss = String(rem).padStart(2, "0");
+      return hrs > 0 ? hrs + ":" + mm + ":" + ss : mm + ":" + ss;
+    }
+
+    function renderFocusSection() {
+      const activeTasks = state.tasks.filter((t) => !t.completed);
+      if (state.stopwatch.linkedTaskId && !activeTasks.some((t) => t.id === state.stopwatch.linkedTaskId)) {
+        stopStopwatch();
+        state.stopwatch.linkedTaskId = null;
+        state.stopwatch.elapsedSeconds = 0;
+      }
+
+      const targetMinutes = state.stopwatch.targetMinutes || 25;
+      const targetSeconds = targetMinutes * 60;
+      const elapsed = state.stopwatch.elapsedSeconds;
+      const pctRaw = Math.round((elapsed * 100) / targetSeconds);
+      const pctClamped = Math.min(100, pctRaw);
+      const exceeded = elapsed >= targetSeconds;
+
+      $("focusGoalChip").textContent = exceeded
+        ? "TARGET EXCEEDED · " + targetMinutes + "M GOAL"
+        : "STOPWATCH · " + targetMinutes + "M GOAL";
+      $("stopwatchClock").textContent = formatClock(elapsed);
+      $("stopwatchPercentLabel").textContent = pctRaw + "% of " + targetMinutes + "m";
+      $("stopwatchBar").style.width = pctClamped + "%";
+      const circumference = 615.75;
+      $("focusRingArc").setAttribute("stroke-dashoffset", String(circumference * (1 - pctClamped / 100)));
+
+      const linkedTask = activeTasks.find((t) => t.id === state.stopwatch.linkedTaskId);
+      $("focusSelectedTaskHint").textContent = linkedTask
+        ? "Focusing on: " + linkedTask.title
+        : "Choose an active task below before starting the stopwatch.";
+      $("focusToggleBtn").textContent = state.stopwatch.running ? "Pause" : "Start Stopwatch";
+
+      const picker = $("focusTaskPicker");
+      picker.replaceChildren();
+      if (activeTasks.length === 0) {
+        const p = document.createElement("div");
+        p.style.color = "var(--text-muted)";
+        p.textContent = "No active tasks available. Create a task in the Tasks tab first.";
+        picker.appendChild(p);
+      } else {
+        for (const t of activeTasks) {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "task-row";
+          item.style.width = "100%";
+          item.style.textAlign = "left";
+          item.style.borderColor = t.id === state.stopwatch.linkedTaskId ? "var(--primary)" : "var(--outline-subtle)";
+          const left = document.createElement("div");
+          left.style.flex = "1";
+          left.style.fontWeight = "600";
+          left.textContent = t.title;
+          const right = document.createElement("span");
+          right.className = "pill";
+          right.textContent = (state.focusGoals[t.id] || 25) + "m goal";
+          item.append(left, right);
+          item.addEventListener("click", () => selectFocusTask(t.id));
+          picker.appendChild(item);
+        }
+      }
+    }
+
+    $("focusToggleBtn").addEventListener("click", () => {
+      if (!state.stopwatch.linkedTaskId) {
+        showNotice("Select an active task below before starting the stopwatch.", true);
+        return;
+      }
+      showNotice("");
+      if (state.stopwatch.running) {
+        stopStopwatch();
+        renderFocusSection();
+        return;
+      }
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission().catch(() => {});
+      }
+      state.stopwatch.running = true;
+      state.stopwatch.timerId = setInterval(() => {
+        state.stopwatch.elapsedSeconds += 1;
+        const targetSecs = (state.stopwatch.targetMinutes || 25) * 60;
+        if (!state.stopwatch.targetNotified && state.stopwatch.elapsedSeconds >= targetSecs) {
+          state.stopwatch.targetNotified = true;
+          showNotice(state.stopwatch.targetMinutes + "m focus target reached — keep going!");
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("Tallygrid Focus Target Reached", {
+              body: "You hit your " + state.stopwatch.targetMinutes + "m focus goal!"
+            });
+          }
+        }
+        renderFocusSection();
+      }, 1000);
+      renderFocusSection();
+    });
+
+    $("focusResetBtn").addEventListener("click", () => {
+      stopStopwatch();
+      state.stopwatch.elapsedSeconds = 0;
+      state.stopwatch.targetNotified = false;
+      renderFocusSection();
+    });
+
+    $("focusFinishBtn").addEventListener("click", async () => {
+      const uid = state.user?.uid;
+      const task = state.tasks.find((t) => t.id === state.stopwatch.linkedTaskId);
+      if (!uid || !task || state.stopwatch.elapsedSeconds <= 0) {
+        showNotice("Select a task and run the stopwatch before logging.", true);
+        return;
+      }
+      const minsAdded = Math.max(1, Math.floor(state.stopwatch.elapsedSeconds / 60));
+      stopStopwatch();
+      state.stopwatch.elapsedSeconds = 0;
+      state.stopwatch.targetNotified = false;
+      renderFocusSection();
+      try {
+        await updateDoc(doc(db, "users", uid, "tasks", task.id), {
+          completedPomodoros: Math.min(500, Number(task.completedPomodoros || 0) + 1),
+          focusMinutes: Math.min(50000, Number(task.focusMinutes || 0) + minsAdded),
+          updatedAt: serverTimestamp()
+        });
+        showNotice("Logged +" + minsAdded + "m focus on \"" + task.title + "\"");
+      } catch (err) {
+        showNotice("Failed to log focus session: " + err.message, true);
+      }
+    });
+
+    // Account & 6-Digit PIN Management Modal (Cannot disable once enabled; only change)
+    $("accountTriggerBtn").addEventListener("click", () => {
+      const active = Boolean(state.pinConfig);
+      $("accountPinStatusText").textContent = active
+        ? "Active · Required for all task access"
+        : "Optional · Not enabled";
+      $("accountPinNoteText").textContent = active
+        ? "Required to unlock your to-do tasks. Once enabled, it can only be changed."
+        : "Once enabled, this 6-digit PIN cannot be disabled—only changed.";
+      $("accountPinActionBtn").textContent = active ? "Change PIN" : "Set 6-Digit PIN";
+      $("accountLockNowBtn").classList.toggle("hidden", !active);
+      $("accountModal").classList.remove("hidden");
+    });
+
+    $("closeAccountModalBtn").addEventListener("click", () => $("accountModal").classList.add("hidden"));
+
+    $("accountLockNowBtn").addEventListener("click", () => {
+      $("accountModal").classList.add("hidden");
+      if (state.pinConfig) {
+        state.unlocked = false;
+        state.lockInput = "";
+        $("pinLockError").textContent = "";
+        syncListenersAndViews();
+      }
+    });
+
+    function openPinManage(mode) {
+      $("accountModal").classList.add("hidden");
+      $("pinManageError").textContent = "";
+      state.pinManage = { mode, step: 0, currentPin: "", newPin: "", digits: "", busy: false };
+      renderPinManage();
+      $("pinManageModal").classList.remove("hidden");
+    }
+
+    $("accountPinActionBtn").addEventListener("click", () => {
+      openPinManage(state.pinConfig ? "CHANGE" : "SET");
+    });
+
+    $("closePinManageBtn").addEventListener("click", () => {
+      if (!state.pinManage.busy) $("pinManageModal").classList.add("hidden");
+    });
+
+    function renderPinManage() {
+      const m = state.pinManage;
+      $("pinManageTitle").textContent = m.mode === "SET" ? "Set 6-Digit PIN" : "Change 6-Digit PIN";
+      $("pinManageBanner").classList.toggle("hidden", m.mode !== "SET");
+      $("pinManageStepLabel").textContent = m.mode === "SET"
+        ? (m.step === 0 ? "Choose a 6-digit PIN" : "Re-enter the 6-digit PIN to confirm")
+        : (m.step === 0 ? "Enter your current 6-digit PIN" : m.step === 1 ? "Choose a new 6-digit PIN" : "Confirm your new 6-digit PIN");
+      renderDots($("pinManageDots"), m.digits.length, Boolean($("pinManageError").textContent));
+    }
+
+    buildKeypad(
+      $("pinManageKeypad"),
+      async (digit) => {
+        const m = state.pinManage;
+        if (m.busy || m.digits.length >= 6) return;
+        $("pinManageError").textContent = "";
+        m.digits += digit;
+        renderPinManage();
+        if (m.digits.length < 6) return;
+
+        const entered = m.digits;
+        if (m.mode === "SET") {
+          if (m.step === 0) {
+            m.newPin = entered;
+            m.digits = "";
+            m.step = 1;
+            renderPinManage();
+          } else if (entered !== m.newPin) {
+            m.digits = "";
+            $("pinManageError").textContent = "PINs do not match. Try again.";
+            renderPinManage();
+          } else {
+            m.busy = true;
+            try {
+              const hashed = await hashPin(entered);
+              await setDoc(doc(db, "users", state.user.uid, "security", "pin"), {
+                userId: state.user.uid,
+                pinHash: hashed.pinHash,
+                salt: hashed.salt,
+                iterations: hashed.iterations,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+              });
+              state.unlocked = true;
+              $("pinManageModal").classList.add("hidden");
+              showNotice("6-digit account PIN enabled.");
+            } catch (err) {
+              m.digits = "";
+              $("pinManageError").textContent = err?.message || "Failed to save PIN";
+            } finally {
+              m.busy = false;
+              renderPinManage();
+            }
+          }
+        } else {
+          if (m.step === 0) {
+            m.busy = true;
+            const ok = await verifyPin(entered, state.pinConfig);
+            m.busy = false;
+            if (ok) {
+              m.currentPin = entered;
+              m.digits = "";
+              m.step = 1;
+            } else {
+              m.digits = "";
+              $("pinManageError").textContent = "Current PIN is incorrect.";
+            }
+            renderPinManage();
+          } else if (m.step === 1) {
+            m.newPin = entered;
+            m.digits = "";
+            m.step = 2;
+            renderPinManage();
+          } else if (entered !== m.newPin) {
+            m.digits = "";
+            $("pinManageError").textContent = "New PINs do not match. Try again.";
+            renderPinManage();
+          } else {
+            m.busy = true;
+            try {
+              const hashed = await hashPin(entered);
+              await updateDoc(doc(db, "users", state.user.uid, "security", "pin"), {
+                pinHash: hashed.pinHash,
+                salt: hashed.salt,
+                iterations: hashed.iterations,
+                updatedAt: serverTimestamp()
+              });
+              $("pinManageModal").classList.add("hidden");
+              showNotice("Account PIN updated.");
+            } catch (err) {
+              m.digits = "";
+              $("pinManageError").textContent = err?.message || "Failed to update PIN";
+            } finally {
+              m.busy = false;
+              renderPinManage();
+            }
+          }
+        }
+      },
+      () => {
+        if (state.pinManage.busy) return;
+        state.pinManage.digits = state.pinManage.digits.slice(0, -1);
+        renderPinManage();
+      },
+      () => {
+        if (state.pinManage.busy) return;
+        state.pinManage.digits = "";
+        $("pinManageError").textContent = "";
+        renderPinManage();
+      }
+    );
+
+    // Keyboard digit/backspace/clear support for PIN lock & PIN management screens
+    document.addEventListener("keydown", (e) => {
+      const manageOpen = !$("pinManageModal").classList.contains("hidden");
+      const lockOpen = !$("pinLockView").classList.contains("hidden");
+      if (!manageOpen && !lockOpen) return;
+      const keypad = manageOpen ? $("pinManageKeypad") : $("pinLockKeypad");
+      const btns = Array.from(keypad.querySelectorAll("button"));
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        const target = btns.find((b) => b.textContent === e.key);
+        target?.click();
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        const target = btns.find((b) => b.textContent === "DEL");
+        target?.click();
+      } else if (e.key === "Escape" && !manageOpen) {
+        e.preventDefault();
+        const target = btns.find((b) => b.textContent === "CLR");
+        target?.click();
+      }
+    });
+  </script>
+</body>
+</html>
 
