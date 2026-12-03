@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0B0E14" />
+  <meta name="description" content="Tallygrid — Cloud-synced to-do list, 6-digit account PIN security, and focus stopwatch web app." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230D382B'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%232EE6A6' stroke-opacity='0.45' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='34' fill='%232EE6A6'%3ET%3C/text%3E%3C/svg%3E" />
   <title>Tallygrid — Cloud To-Do List &amp; Focus Studio</title>
   <style>
     :root {
@@ -695,14 +698,11 @@
       <div class="topbar-actions">
         <a
           class="btn btn-outline"
-          href="https://ais-pre-f4daupkvpnrcyoel6z3e4c-661430036111.asia-northeast1.run.app"
+          href="https://github.com/TallyGrid/app"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Open Streamed Android App
-        </a>
-        <a class="btn btn-outline" href="./Tallygrid.apk" download="Tallygrid.apk">
-          Download APK
+          GitHub
         </a>
         <button id="accountTriggerBtn" class="avatar-btn hidden" type="button">
           <span class="avatar-circle" id="topAvatar">T</span>
@@ -725,21 +725,12 @@
         <h1 class="auth-headline">Master your momentum in Tallygrid.</h1>
         <p class="auth-desc">
           Sign in with your Google account to view and manage your synced tasks, custom lists,
-          focus sessions, and 6-digit PIN lock directly from your web browser.
+          focus sessions, and 6-digit PIN lock directly in your web browser.
         </p>
         <div style="display:flex;flex-wrap:wrap;gap:10px;">
-          <button id="googleSignInBtn" class="btn btn-primary" type="button" style="flex:1;min-width:220px;min-height:48px;">
+          <button id="googleSignInBtn" class="btn btn-primary" type="button" style="width:100%;min-height:48px;">
             Sign in with Google
           </button>
-          <a
-            class="btn btn-outline"
-            href="https://ais-pre-f4daupkvpnrcyoel6z3e4c-661430036111.asia-northeast1.run.app"
-            target="_blank"
-            rel="noopener noreferrer"
-            style="min-height:48px;"
-          >
-            Launch Browser Stream
-          </a>
         </div>
         <p id="envHintText" class="auth-desc" style="font-size:12px;">
           All tasks and security settings are isolated to your signed-in Google account.
@@ -1006,6 +997,7 @@
       GoogleAuthProvider,
       onAuthStateChanged,
       signInWithPopup,
+      signInWithRedirect,
       signOut as firebaseSignOut
     } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js";
     import {
@@ -1088,7 +1080,7 @@
 
     if (window.location.protocol === "file:") {
       $("envHintText").textContent =
-        "Opened from local file://. Google Sign-In requires serving over http://localhost (for example: python3 -m http.server 8000) or using the Streamed Android App link above.";
+        "Opened from local file://. Google Sign-In requires serving over https:// or http://localhost (for example: python3 -m http.server 8000).";
     }
 
     // WebCrypto PBKDF2-HMAC-SHA256 matching PinSecurityHelper.kt
@@ -1356,12 +1348,22 @@
 
     $("googleSignInBtn").addEventListener("click", async () => {
       showNotice("");
+      const provider = new GoogleAuthProvider();
       try {
-        const provider = new GoogleAuthProvider();
         await signInWithPopup(auth, provider);
       } catch (err) {
+        if (err?.code === "auth/popup-blocked") {
+          try {
+            await signInWithRedirect(auth, provider);
+            return;
+          } catch (redirectErr) {
+            showNotice(redirectErr?.message || "Google Sign-In failed", true);
+            return;
+          }
+        }
+        const host = window.location.hostname || "this domain";
         const msg = err?.code === "auth/unauthorized-domain"
-          ? "This domain is not yet authorized in Firebase Authentication. Add this hostname in Firebase Console -> Authentication -> Settings -> Authorized domains, or launch the Streamed Android App above."
+          ? `Domain "${host}" is not yet authorized in Firebase Authentication. Add "${host}" in Firebase Console -> Authentication -> Settings -> Authorized domains.`
           : (err?.message || "Google Sign-In failed");
         showNotice(msg, true);
       }
@@ -2170,7 +2172,27 @@
         target?.click();
       }
     });
+
+    // Backdrop and Escape-key close for workspace modals
+    for (const modalId of ["taskModal", "projectModal", "accountModal"]) {
+      $(modalId).addEventListener("click", (e) => {
+        if (e.target === $(modalId)) $(modalId).classList.add("hidden");
+      });
+    }
+    $("pinManageModal").addEventListener("click", (e) => {
+      if (e.target === $("pinManageModal") && !state.pinManage.busy) {
+        $("pinManageModal").classList.add("hidden");
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      for (const modalId of ["taskModal", "projectModal", "accountModal"]) {
+        if (!$(modalId).classList.contains("hidden")) $(modalId).classList.add("hidden");
+      }
+      if (!$("pinManageModal").classList.contains("hidden") && !state.pinManage.busy) {
+        $("pinManageModal").classList.add("hidden");
+      }
+    });
   </script>
 </body>
 </html>
-
