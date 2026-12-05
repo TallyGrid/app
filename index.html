@@ -707,7 +707,8 @@
       padding: 10px 12px;
       color: var(--text);
       outline: none;
-      transition: border-color 0.14s ease;
+      color-scheme: dark;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
     }
 
     .input:focus, .select:focus, .textarea:focus {
@@ -1114,6 +1115,136 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
+    }
+
+    /* Ultra-Simple Task Editor */
+    .editor-panel {
+      max-width: 480px;
+      gap: 12px;
+    }
+
+    .editor-title-input {
+      font-size: 16px;
+      font-weight: 600;
+      padding: 11px 14px;
+      min-height: 48px;
+      background: var(--surface-high);
+    }
+
+    .editor-section {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: rgba(25, 32, 47, 0.56);
+      border: 1px solid var(--outline-subtle);
+    }
+
+    .editor-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .editor-label-row .field-label {
+      margin-bottom: 0;
+    }
+
+    .editor-hint {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .editor-hint.muted {
+      color: var(--text-muted);
+    }
+
+    .editor-date-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .editor-date-row .chip-row {
+      flex: 1 1 auto;
+      gap: 6px;
+    }
+
+    .editor-date-input {
+      flex: 0 1 152px;
+      min-height: 38px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    .editor-time-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .editor-time-row .chip-row {
+      flex: 1 1 auto;
+      gap: 6px;
+    }
+
+    .editor-time-input {
+      flex: 0 1 138px;
+      min-height: 38px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .editor-time-input.is-custom {
+      border-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--primary);
+    }
+
+    .editor-time-input.is-none {
+      color: var(--text-muted);
+    }
+
+    .pill.compact {
+      min-height: 34px;
+      padding: 5px 11px;
+      font-size: 12px;
+    }
+
+    .editor-more-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--surface-high);
+      border: 1px solid var(--outline-subtle);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .editor-more-btn:hover {
+      border-color: var(--outline);
+      color: var(--text);
+    }
+
+    .editor-more-body {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 2px;
     }
 
     .tab-label-short {
@@ -1861,98 +1992,117 @@
 
   <!-- Task Editor Modal -->
   <div id="taskModal" class="modal-backdrop hidden">
-    <div class="modal-panel">
+    <div class="modal-panel editor-panel">
       <div class="modal-header">
         <h3 id="taskModalTitle" class="modal-title">New Task</h3>
         <div style="display:flex;gap:6px;align-items:center;">
           <button id="pushTaskNowBtn" class="icon-btn hidden" type="button" title="Send push reminder now">&#128276;</button>
           <button id="editPinBtn" class="icon-btn" type="button" title="Pin task">&#9734;</button>
           <button id="deleteTaskBtn" class="icon-btn hidden" type="button" title="Delete task" style="color:var(--urgent);">&#128465;</button>
-          <button id="closeTaskModalBtn" class="icon-btn" type="button">&times;</button>
+          <button id="closeTaskModalBtn" class="icon-btn" type="button" aria-label="Close task editor">&times;</button>
         </div>
       </div>
 
-      <div>
-        <label class="field-label" for="editTitle">Task title</label>
-        <input id="editTitle" class="input" type="text" maxlength="140" placeholder="What needs your focus?" />
-      </div>
+      <input id="editTitle" class="input editor-title-input" type="text" maxlength="140" placeholder="What needs to get done?" aria-label="Task title" />
 
-      <div>
-        <div class="field-label">Priority</div>
-        <div id="editPriorityRow" class="chip-row"></div>
-      </div>
-
-      <div>
-        <div class="field-label">Due Date &amp; Time</div>
-        <div id="editDuePresetRow" class="chip-row" style="margin-bottom:8px;"></div>
-        <input id="editDueDate" class="input" type="date" />
-        <div id="editDueTimeSection" class="hidden" style="margin-top:8px;">
-          <div id="editTimePresetRow" class="chip-row" style="margin-bottom:8px;"></div>
-          <div class="field-label">Task Reminder Timing</div>
-          <div id="editReminderLeadRow" class="chip-row"></div>
+      <div class="editor-section">
+        <div class="editor-label-row">
+          <span class="field-label">When</span>
+          <span id="editWhenSummary" class="editor-hint muted">No date</span>
+        </div>
+        <div class="editor-date-row">
+          <div id="editDuePresetRow" class="chip-row"></div>
+          <input id="editDueDate" class="input editor-date-input" type="date" aria-label="Due date" />
+        </div>
+        <div id="editDueTimeSection" class="hidden">
+          <div class="editor-label-row" style="margin-top:6px;margin-bottom:6px;">
+            <span class="field-label">Time</span>
+            <span id="editTimeSummary" class="editor-hint muted">None</span>
+          </div>
+          <div class="editor-time-row">
+            <div id="editTimePresetRow" class="chip-row"></div>
+            <input id="editDueTime" class="input editor-time-input" type="time" aria-label="Custom time" />
+          </div>
         </div>
       </div>
 
       <div class="grid-2">
         <div>
-          <label class="field-label" for="editFocusGoal">Focus Goal</label>
-          <select id="editFocusGoal" class="select">
-            <option value="15">15 min</option>
-            <option value="25">25 min</option>
-            <option value="45">45 min</option>
-            <option value="60">60 min</option>
-          </select>
+          <div class="field-label">Priority</div>
+          <div id="editPriorityRow" class="chip-row" style="gap:6px;"></div>
         </div>
         <div>
-          <label class="field-label" for="editProject">Cloud List</label>
-          <select id="editProject" class="select"></select>
+          <label class="field-label" for="editProject">List</label>
+          <select id="editProject" class="select" style="min-height:38px;padding:7px 10px;font-size:13px;"></select>
         </div>
       </div>
 
-      <div>
-        <label class="field-label" for="editNotes">Notes</label>
-        <textarea id="editNotes" class="textarea" rows="3" maxlength="2000" placeholder="Links, context, or details..."></textarea>
-      </div>
+      <button id="editMoreToggleBtn" class="editor-more-btn" type="button" aria-expanded="false">
+        <span id="editMoreToggleLabel">+ More options</span>
+        <span id="editMoreToggleArrow">&#9662;</span>
+      </button>
 
-      <div class="grid-2">
-        <div>
-          <label class="field-label" for="editRecurrence">Recurrence</label>
-          <select id="editRecurrence" class="select">
-            <option value="NONE">One-time</option>
-            <option value="DAILY">Daily</option>
-            <option value="WEEKLY">Weekly</option>
-            <option value="MONTHLY">Monthly</option>
-          </select>
+      <div id="editMoreSection" class="editor-more-body hidden">
+        <div id="editReminderLeadWrap" class="hidden">
+          <div class="field-label">Reminder Timing</div>
+          <div id="editReminderLeadRow" class="chip-row" style="gap:6px;"></div>
         </div>
+
+        <div>
+          <label class="field-label" for="editNotes">Notes</label>
+          <textarea id="editNotes" class="textarea" rows="2" maxlength="2000" placeholder="Links, context, or details..."></textarea>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="editRecurrence">Repeat</label>
+            <select id="editRecurrence" class="select">
+              <option value="NONE">One-time</option>
+              <option value="DAILY">Daily</option>
+              <option value="WEEKLY">Weekly</option>
+              <option value="MONTHLY">Monthly</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="editFocusGoal">Focus Goal</label>
+            <select id="editFocusGoal" class="select">
+              <option value="15">15 min</option>
+              <option value="25">25 min</option>
+              <option value="45">45 min</option>
+              <option value="60">60 min</option>
+            </select>
+          </div>
+        </div>
+
         <div>
           <div class="field-label">Estimated Focus Sessions</div>
-          <div style="display:flex;align-items:center;gap:10px;min-height:44px;">
+          <div style="display:flex;align-items:center;gap:10px;min-height:40px;">
             <button id="estMinusBtn" class="icon-btn" type="button">-</button>
             <span id="estSessionsVal" style="font-weight:700;min-width:24px;text-align:center;">1</span>
             <button id="estPlusBtn" class="icon-btn" type="button">+</button>
           </div>
         </div>
-      </div>
 
-      <div>
-        <div class="field-label" id="subtasksCountLabel">Subtasks (0/20)</div>
-        <div id="editSubtasksList" class="task-list" style="margin-bottom:8px;"></div>
-        <div style="display:flex;gap:8px;">
-          <input id="newSubtaskInput" class="input" type="text" maxlength="120" placeholder="Add a subtask..." />
-          <button id="addSubtaskBtn" class="btn btn-outline" type="button">Add</button>
+        <div>
+          <div class="field-label" id="subtasksCountLabel">Subtasks (0/20)</div>
+          <div id="editSubtasksList" class="task-list" style="margin-bottom:8px;"></div>
+          <div style="display:flex;gap:8px;">
+            <input id="newSubtaskInput" class="input" type="text" maxlength="120" placeholder="Add a subtask..." />
+            <button id="addSubtaskBtn" class="btn btn-outline" type="button">Add</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="field-label" id="tagsCountLabel">Tags (0/8)</div>
+          <div id="editTagsRow" class="chip-row" style="margin-bottom:8px;"></div>
+          <div style="display:flex;gap:8px;">
+            <input id="newTagInput" class="input" type="text" maxlength="30" placeholder="Add tag..." />
+            <button id="addTagBtn" class="btn btn-outline" type="button">Add</button>
+          </div>
         </div>
       </div>
 
-      <div>
-        <div class="field-label" id="tagsCountLabel">Tags (0/8)</div>
-        <div id="editTagsRow" class="chip-row" style="margin-bottom:8px;"></div>
-        <div style="display:flex;gap:8px;">
-          <input id="newTagInput" class="input" type="text" maxlength="30" placeholder="Add tag..." />
-          <button id="addTagBtn" class="btn btn-outline" type="button">Add</button>
-        </div>
-      </div>
-
-      <button id="saveTaskBtn" class="btn btn-primary" type="button" style="width:100%;">Save Task</button>
+      <button id="saveTaskBtn" class="btn btn-primary" type="button" style="width:100%;">Create Task</button>
     </div>
   </div>
 
@@ -2190,6 +2340,7 @@
         cursorMonth: nowInit.getMonth(),
         selectedDateKey: toLocalDateKey(nowInit)
       },
+      editorMoreOpen: false,
       editorDraft: {
         priority: "MEDIUM",
         dueAtMillis: null,
@@ -2643,16 +2794,31 @@
       return d.getTime();
     }
 
-    function endOfToday() {
-      const d = new Date();
-      d.setHours(20, 0, 0, 0);
+    function noTimeMillisForDate(msOrDate) {
+      const d = msOrDate instanceof Date ? new Date(msOrDate.getTime()) : new Date(msOrDate);
+      d.setHours(23, 59, 59, 999);
       return d.getTime();
     }
 
-    function dayPresetMillis(daysAhead) {
+    function hasCustomDueTime(dueAtMillis) {
+      if (!dueAtMillis) return false;
+      const d = new Date(dueAtMillis);
+      return !(d.getHours() === 23 && d.getMinutes() === 59 && d.getSeconds() === 59 && d.getMilliseconds() === 999);
+    }
+
+    function endOfToday() {
+      return noTimeMillisForDate(new Date());
+    }
+
+    function dayPresetMillis(daysAhead, referenceDueMillis = null) {
       const d = new Date();
       d.setDate(d.getDate() + daysAhead);
-      d.setHours(20, 0, 0, 0);
+      if (referenceDueMillis && hasCustomDueTime(referenceDueMillis)) {
+        const ref = new Date(referenceDueMillis);
+        d.setHours(ref.getHours(), ref.getMinutes(), 0, 0);
+      } else {
+        d.setHours(23, 59, 59, 999);
+      }
       return d.getTime();
     }
 
@@ -2913,8 +3079,10 @@
       if (task.dueAtMillis) {
         const info = dateHeadingFor(task.dueAtMillis);
         overdue = info.overdue && !task.completed;
-        const timeStr = new Date(task.dueAtMillis).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-        parts.push((overdue ? "Overdue (" + info.label : info.label) + " · " + timeStr + (overdue ? ")" : ""));
+        const timePart = hasCustomDueTime(task.dueAtMillis)
+          ? " · " + new Date(task.dueAtMillis).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+          : "";
+        parts.push((overdue ? "Overdue (" + info.label : info.label) + timePart + (overdue ? ")" : ""));
       }
       if (task.recurrence && task.recurrence !== "NONE") parts.push(task.recurrence.toLowerCase());
       if (Array.isArray(task.subtasks) && task.subtasks.length > 0) {
@@ -3127,6 +3295,32 @@
     }
 
     // Task Editor Modal Helpers
+    function updateEditorMoreButton() {
+      const btn = $("editMoreToggleBtn");
+      const body = $("editMoreSection");
+      const label = $("editMoreToggleLabel");
+      const arrow = $("editMoreToggleArrow");
+      const d = state.editorDraft;
+      const extras = [];
+      if ($("editNotes").value.trim()) extras.push("notes");
+      if ($("editRecurrence").value !== "NONE") extras.push($("editRecurrence").value.toLowerCase());
+      if (Number($("editFocusGoal").value) !== 25) extras.push($("editFocusGoal").value + "m goal");
+      if (d.subtasks.length > 0) extras.push(d.subtasks.length + " subtask" + (d.subtasks.length === 1 ? "" : "s"));
+      if (d.tags.length > 0) extras.push(d.tags.length + " tag" + (d.tags.length === 1 ? "" : "s"));
+      if (d.reminderLead !== null && hasCustomDueTime(d.dueAtMillis)) extras.push("reminder");
+
+      body.classList.toggle("hidden", !state.editorMoreOpen);
+      btn.setAttribute("aria-expanded", String(state.editorMoreOpen));
+      arrow.textContent = state.editorMoreOpen ? "\u25B4" : "\u25BE";
+      if (state.editorMoreOpen) {
+        label.textContent = "Hide extra options";
+      } else {
+        label.textContent = extras.length > 0
+          ? "+ More options (" + extras.join(" · ") + ")"
+          : "+ More options (notes, repeat, subtasks, tags)";
+      }
+    }
+
     function renderEditorControls() {
       const d = state.editorDraft;
 
@@ -3141,7 +3335,7 @@
       for (const [key, cfg] of Object.entries(PRIORITY_CONFIG)) {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "pill" + (d.priority === key ? " active" : "");
+        btn.className = "pill compact" + (d.priority === key ? " active" : "");
         const dot = document.createElement("span");
         dot.className = "project-dot";
         dot.style.backgroundColor = cfg.color;
@@ -3156,22 +3350,19 @@
       }
 
       // Due date presets + date input sync
-      const todayMs = dayPresetMillis(0);
-      const tomorrowMs = dayPresetMillis(1);
+      const todayMs = dayPresetMillis(0, d.dueAtMillis);
+      const tomorrowMs = dayPresetMillis(1, d.dueAtMillis);
       const dueRow = $("editDuePresetRow");
       dueRow.replaceChildren();
-      const presets = [
+      const datePresets = [
         ["Today", d.dueAtMillis != null && isSameLocalDay(d.dueAtMillis, todayMs), () => { d.dueAtMillis = todayMs; }],
         ["Tomorrow", d.dueAtMillis != null && isSameLocalDay(d.dueAtMillis, tomorrowMs), () => { d.dueAtMillis = tomorrowMs; }],
-        ["In 1m", false, () => { d.dueAtMillis = Date.now() + 60000; }]
+        ["No Date", d.dueAtMillis == null, () => { d.dueAtMillis = null; }]
       ];
-      if (d.dueAtMillis != null) {
-        presets.push(["Clear", false, () => { d.dueAtMillis = null; }]);
-      }
-      for (const [lbl, sel, handler] of presets) {
+      for (const [lbl, sel, handler] of datePresets) {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = "pill" + (sel ? " active" : "");
+        b.className = "pill compact" + (sel ? " active" : "");
         b.textContent = lbl;
         b.addEventListener("click", () => {
           handler();
@@ -3180,18 +3371,61 @@
         dueRow.appendChild(b);
       }
 
+      const whenSummary = $("editWhenSummary");
+      const timeSummary = $("editTimeSummary");
+      const timeInput = $("editDueTime");
+      const leadWrap = $("editReminderLeadWrap");
+
       if (d.dueAtMillis) {
         const dt = new Date(d.dueAtMillis);
-        $("editDueDate").value = dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+        $("editDueDate").value = toLocalDateKey(dt);
         $("editDueTimeSection").classList.remove("hidden");
+
+        const dateLabel = dt.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+        const customTimeActive = hasCustomDueTime(d.dueAtMillis);
+        const curHr = dt.getHours();
+        const curMin = dt.getMinutes();
+
+        if (customTimeActive) {
+          const formattedTime = dt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+          whenSummary.textContent = dateLabel + " · " + formattedTime;
+          whenSummary.classList.remove("muted");
+          timeSummary.textContent = formattedTime;
+          timeSummary.classList.remove("muted");
+          timeInput.value = String(curHr).padStart(2, "0") + ":" + String(curMin).padStart(2, "0");
+          timeInput.classList.remove("is-none");
+          leadWrap.classList.remove("hidden");
+        } else {
+          whenSummary.textContent = dateLabel;
+          whenSummary.classList.remove("muted");
+          timeSummary.textContent = "None (all day)";
+          timeSummary.classList.add("muted");
+          timeInput.value = "";
+          timeInput.classList.add("is-none");
+          leadWrap.classList.add("hidden");
+        }
 
         const timeRow = $("editTimePresetRow");
         timeRow.replaceChildren();
-        const curHr = dt.getHours();
-        for (const [hr, label] of [[9, "9:00 AM"], [13, "1:00 PM"], [18, "6:00 PM"], [20, "8:00 PM"]]) {
+
+        const noneBtn = document.createElement("button");
+        noneBtn.type = "button";
+        noneBtn.className = "pill compact" + (!customTimeActive ? " active" : "");
+        noneBtn.textContent = "None";
+        noneBtn.addEventListener("click", () => {
+          d.dueAtMillis = noTimeMillisForDate(d.dueAtMillis);
+          renderEditorControls();
+        });
+        timeRow.appendChild(noneBtn);
+
+        const timePresets = [[9, "9 AM"], [13, "1 PM"], [18, "6 PM"], [20, "8 PM"]];
+        let matchedPreset = false;
+        for (const [hr, label] of timePresets) {
+          const isMatch = customTimeActive && curHr === hr && curMin === 0;
+          if (isMatch) matchedPreset = true;
           const tb = document.createElement("button");
           tb.type = "button";
-          tb.className = "pill" + (curHr === hr ? " active" : "");
+          tb.className = "pill compact" + (isMatch ? " active" : "");
           tb.textContent = label;
           tb.addEventListener("click", () => {
             const next = new Date(d.dueAtMillis);
@@ -3201,13 +3435,14 @@
           });
           timeRow.appendChild(tb);
         }
+        timeInput.classList.toggle("is-custom", customTimeActive && !matchedPreset);
 
         const leadRow = $("editReminderLeadRow");
         leadRow.replaceChildren();
         for (const [leadVal, leadLbl] of [[null, "Default"], [0, "At time"], [15, "15m before"], [60, "1h before"], [-1, "Off"]]) {
           const lb = document.createElement("button");
           lb.type = "button";
-          lb.className = "pill" + (d.reminderLead === leadVal ? " active" : "");
+          lb.className = "pill compact" + (d.reminderLead === leadVal ? " active" : "");
           lb.textContent = leadLbl;
           lb.addEventListener("click", () => {
             d.reminderLead = leadVal;
@@ -3217,7 +3452,13 @@
         }
       } else {
         $("editDueDate").value = "";
+        timeInput.value = "";
+        timeInput.classList.remove("is-custom");
+        timeInput.classList.add("is-none");
+        whenSummary.textContent = "No date";
+        whenSummary.classList.add("muted");
         $("editDueTimeSection").classList.add("hidden");
+        leadWrap.classList.add("hidden");
       }
 
       $("estSessionsVal").textContent = String(d.estimatedPomodoros);
@@ -3259,7 +3500,7 @@
       d.tags.forEach((tag, idx) => {
         const tc = document.createElement("button");
         tc.type = "button";
-        tc.className = "pill active";
+        tc.className = "pill compact active";
         tc.textContent = "#" + tag + " \u00D7";
         tc.addEventListener("click", () => {
           d.tags.splice(idx, 1);
@@ -3267,27 +3508,46 @@
         });
         tRow.appendChild(tc);
       });
+
+      updateEditorMoreButton();
     }
 
     function openTaskModal(task = null, presetDueAtMillis = null) {
       state.editingTaskId = task ? task.id : null;
       $("taskModalTitle").textContent = task ? "Edit Task" : "New Task";
+      $("saveTaskBtn").textContent = task ? "Save Changes" : "Create Task";
       $("editTitle").value = task ? (task.title || "") : $("quickAddInput").value;
       $("editNotes").value = task ? (task.notes || "") : "";
       $("editRecurrence").value = task ? (task.recurrence || "NONE") : "NONE";
-      $("editFocusGoal").value = String(task ? (state.focusGoals[task.id] || 25) : 25);
+      const goalVal = task ? (state.focusGoals[task.id] || 25) : 25;
+      $("editFocusGoal").value = String(goalVal);
+
+      const reminderOverride = task && Object.prototype.hasOwnProperty.call(state.reminders.taskLeadOverrides, task.id)
+        ? state.reminders.taskLeadOverrides[task.id]
+        : null;
 
       state.editorDraft = {
         priority: task ? (task.priority || "MEDIUM") : "MEDIUM",
         dueAtMillis: task ? (task.dueAtMillis || null) : presetDueAtMillis,
-        reminderLead: task && Object.prototype.hasOwnProperty.call(state.reminders.taskLeadOverrides, task.id)
-          ? state.reminders.taskLeadOverrides[task.id]
-          : null,
+        reminderLead: reminderOverride,
         pinned: Boolean(task?.pinned),
         estimatedPomodoros: task ? Number(task.estimatedPomodoros ?? 1) : 1,
         subtasks: task && Array.isArray(task.subtasks) ? task.subtasks.map((s) => ({ ...s })) : [],
         tags: task && Array.isArray(task.tags) ? [...task.tags] : []
       };
+
+      // Keep simple tasks uncluttered; auto-expand advanced options only when already populated
+      state.editorMoreOpen = Boolean(
+        task && (
+          (task.notes || "").trim().length > 0 ||
+          (task.recurrence && task.recurrence !== "NONE") ||
+          goalVal !== 25 ||
+          Number(task.estimatedPomodoros ?? 1) !== 1 ||
+          (Array.isArray(task.subtasks) && task.subtasks.length > 0) ||
+          (Array.isArray(task.tags) && task.tags.length > 0) ||
+          reminderOverride !== null
+        )
+      );
 
       const projSel = $("editProject");
       projSel.replaceChildren();
@@ -3309,7 +3569,16 @@
       $("pushTaskNowBtn").classList.toggle("hidden", !task);
       renderEditorControls();
       $("taskModal").classList.remove("hidden");
+      requestAnimationFrame(() => $("editTitle").focus());
     }
+
+    $("editMoreToggleBtn").addEventListener("click", () => {
+      state.editorMoreOpen = !state.editorMoreOpen;
+      updateEditorMoreButton();
+    });
+    $("editNotes").addEventListener("input", updateEditorMoreButton);
+    $("editRecurrence").addEventListener("change", updateEditorMoreButton);
+    $("editFocusGoal").addEventListener("change", updateEditorMoreButton);
 
     $("editPinBtn").addEventListener("click", () => {
       state.editorDraft.pinned = !state.editorDraft.pinned;
@@ -3320,11 +3589,32 @@
       if (!val) {
         state.editorDraft.dueAtMillis = null;
       } else {
-        const existing = state.editorDraft.dueAtMillis ? new Date(state.editorDraft.dueAtMillis) : null;
+        const prevMs = state.editorDraft.dueAtMillis;
         const parsed = new Date(val + "T00:00:00");
         if (!Number.isNaN(parsed.getTime())) {
-          parsed.setHours(existing ? existing.getHours() : 20, existing ? existing.getMinutes() : 0, 0, 0);
+          if (prevMs && hasCustomDueTime(prevMs)) {
+            const prevDt = new Date(prevMs);
+            parsed.setHours(prevDt.getHours(), prevDt.getMinutes(), 0, 0);
+          } else {
+            parsed.setHours(23, 59, 59, 999);
+          }
           state.editorDraft.dueAtMillis = parsed.getTime();
+        }
+      }
+      renderEditorControls();
+    });
+    $("editDueTime").addEventListener("change", (e) => {
+      const d = state.editorDraft;
+      if (!d.dueAtMillis) return;
+      const val = e.target.value;
+      if (!val) {
+        d.dueAtMillis = noTimeMillisForDate(d.dueAtMillis);
+      } else {
+        const [hh, mm] = val.split(":").map(Number);
+        if (!Number.isNaN(hh) && !Number.isNaN(mm)) {
+          const next = new Date(d.dueAtMillis);
+          next.setHours(hh, mm, 0, 0);
+          d.dueAtMillis = next.getTime();
         }
       }
       renderEditorControls();
@@ -3387,11 +3677,22 @@
 
     $("newTaskDetailsBtn").addEventListener("click", () => openTaskModal(null));
     $("closeTaskModalBtn").addEventListener("click", () => $("taskModal").classList.add("hidden"));
+    $("editTitle").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        $("saveTaskBtn").click();
+      }
+    });
 
     $("saveTaskBtn").addEventListener("click", async () => {
       const uid = state.user?.uid;
       const title = $("editTitle").value.trim();
-      if (!uid || !title) return;
+      if (!uid) return;
+      if (!title) {
+        $("editTitle").focus();
+        showNotice("Please enter a task title.", true);
+        return;
+      }
       const goalMins = Number($("editFocusGoal").value) || 25;
       const projectId = $("editProject").value || null;
       const notes = $("editNotes").value.trim().slice(0, 2000);
@@ -3615,6 +3916,11 @@
       return new Date(y, (m || 1) - 1, d || 1, hour, minute, 0, 0).getTime();
     }
 
+    function noTimeMillisForDateKey(key) {
+      const [y, m, d] = key.split("-").map(Number);
+      return new Date(y, (m || 1) - 1, d || 1, 23, 59, 59, 999).getTime();
+    }
+
     function addDaysToKey(key, delta) {
       const [y, m, d] = key.split("-").map(Number);
       return toLocalDateKey(new Date(y, m - 1, d + delta, 12, 0, 0, 0));
@@ -3753,7 +4059,7 @@
         box.addEventListener("click", () => selectCalendarDay(cell.key));
         box.addEventListener("dblclick", () => {
           selectCalendarDay(cell.key);
-          openTaskModal(null, fromLocalDateKey(cell.key, 20, 0));
+          openTaskModal(null, noTimeMillisForDateKey(cell.key));
         });
         box.addEventListener("keydown", (e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -3843,7 +4149,7 @@
         meta.appendChild(pdot);
       }
       const bits = [];
-      if (task.dueAtMillis) {
+      if (hasCustomDueTime(task.dueAtMillis)) {
         bits.push(new Date(task.dueAtMillis).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
       }
       if (proj) bits.push(proj.name);
@@ -3938,14 +4244,14 @@
     $("calDayPrevBtn").addEventListener("click", () => selectCalendarDay(addDaysToKey(state.calendar.selectedDateKey, -1)));
     $("calDayNextBtn").addEventListener("click", () => selectCalendarDay(addDaysToKey(state.calendar.selectedDateKey, 1)));
     $("calOpenFullEditorBtn").addEventListener("click", () => {
-      openTaskModal(null, fromLocalDateKey(state.calendar.selectedDateKey, 20, 0));
+      openTaskModal(null, noTimeMillisForDateKey(state.calendar.selectedDateKey));
     });
 
     async function addCalendarDayTask() {
       const title = $("calDayQuickInput").value.trim();
       if (!title || !state.user) return;
       $("calDayQuickInput").value = "";
-      const dueAtMillis = fromLocalDateKey(state.calendar.selectedDateKey, 20, 0);
+      const dueAtMillis = noTimeMillisForDateKey(state.calendar.selectedDateKey);
       try {
         await createTaskPayload({
           title,
@@ -4253,7 +4559,7 @@
       const now = Date.now();
       let updatedDelivered = false;
       for (const task of state.tasks) {
-        if (task.completed || !task.dueAtMillis) continue;
+        if (task.completed || !task.dueAtMillis || !hasCustomDueTime(task.dueAtMillis)) continue;
         const lead = Object.prototype.hasOwnProperty.call(state.reminders.taskLeadOverrides, task.id)
           ? state.reminders.taskLeadOverrides[task.id]
           : state.reminders.defaultLeadMinutes;
@@ -4531,7 +4837,7 @@
           if (!modalOpen) {
             e.preventDefault();
             if (state.activeTab === "CALENDAR") {
-              openTaskModal(null, fromLocalDateKey(state.calendar.selectedDateKey, 20, 0));
+              openTaskModal(null, noTimeMillisForDateKey(state.calendar.selectedDateKey));
             } else {
               openTaskModal(null);
             }
