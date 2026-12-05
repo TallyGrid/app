@@ -35,10 +35,46 @@
 
     * {
       box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(46, 230, 166, 0.3) rgba(11, 14, 20, 0.45);
+    }
+
+    *::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: rgba(11, 14, 20, 0.55);
+      border-radius: 999px;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: rgba(42, 53, 75, 0.92);
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background: rgba(46, 230, 166, 0.52);
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+
+    *::-webkit-scrollbar-thumb:active {
+      background: var(--primary);
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+
+    *::-webkit-scrollbar-corner {
+      background: transparent;
     }
 
     html {
       font-size: 16px;
+      scrollbar-gutter: stable;
     }
 
     html, body {
@@ -46,6 +82,7 @@
       padding: 0;
       min-height: 100%;
       min-height: 100dvh;
+      overflow-x: clip;
       background:
         radial-gradient(circle at top right, rgba(46, 230, 166, 0.08), transparent 36%),
         radial-gradient(circle at bottom left, rgba(79, 139, 255, 0.08), transparent 40%),
@@ -1083,24 +1120,18 @@
       display: none;
     }
 
-    /* Calendar Column & Workspace */
+    /* Ultra-Simple Responsive Calendar */
     .cal-toolbar {
       display: flex;
-      flex-direction: column;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
       margin-bottom: 14px;
       padding: 10px 12px;
       background: var(--surface);
       border: 1px solid var(--outline-subtle);
       border-radius: var(--radius-lg);
-    }
-
-    .cal-toolbar-main {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
     }
 
     .cal-nav-cluster {
@@ -1115,7 +1146,7 @@
       display: inline-flex;
       align-items: center;
       gap: 2px;
-      padding: 2px;
+      padding: 3px;
       border-radius: 12px;
       background: var(--surface-high);
       border: 1px solid var(--outline);
@@ -1136,13 +1167,14 @@
     .cal-period-select {
       width: auto;
       min-height: 34px;
-      padding: 4px 8px;
+      padding: 4px 6px;
       border: none;
       background: transparent;
       border-radius: 8px;
       font-size: 13px;
       font-weight: 700;
       color: #FFFFFF;
+      cursor: pointer;
     }
 
     .cal-period-select:focus {
@@ -1155,64 +1187,10 @@
       color: var(--text);
     }
 
-    .cal-right-cluster {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .cal-segmented {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      padding: 3px;
-      border-radius: 12px;
-      background: var(--surface-high);
-      border: 1px solid var(--outline-subtle);
-    }
-
-    .cal-seg-btn {
-      min-height: 32px;
-      padding: 4px 12px;
-      border-radius: 9px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-      transition: background-color 0.14s ease, color 0.14s ease;
-    }
-
-    .cal-seg-btn:hover {
-      color: #FFFFFF;
-    }
-
-    .cal-seg-btn.active {
-      background: var(--primary-container);
-      color: var(--primary);
-    }
-
-    .cal-filter-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      padding-top: 10px;
-      border-top: 1px solid var(--outline-subtle);
-    }
-
-    .cal-select-compact {
-      width: auto;
-      min-height: 36px;
-      padding: 6px 10px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-
     .cal-btn-compact {
-      min-height: 36px;
-      padding: 6px 12px;
-      border-radius: 10px;
+      min-height: 38px;
+      padding: 6px 14px;
+      border-radius: 11px;
       font-size: 12px;
     }
 
@@ -1223,17 +1201,9 @@
       align-items: start;
     }
 
-    .cal-mini-aside {
-      display: none;
-      flex-direction: column;
-      gap: 12px;
-      min-width: 0;
-    }
-
     .cal-main-card {
-      padding: 12px;
+      padding: clamp(8px, 1.8vw, 14px);
       min-width: 0;
-      overflow: hidden;
     }
 
     .cal-agenda-card {
@@ -1241,6 +1211,14 @@
       flex-direction: column;
       gap: 12px;
       min-width: 0;
+      padding: clamp(14px, 2vw, 18px);
+    }
+
+    .cal-agenda-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
 
     .cal-weekdays {
@@ -1271,7 +1249,7 @@
 
     .cal-day-cell {
       background: var(--surface);
-      min-height: clamp(56px, 11vw, 108px);
+      min-height: clamp(68px, 10vw, 104px);
       min-width: 0;
       padding: 6px 6px 7px;
       display: flex;
@@ -1280,7 +1258,7 @@
       cursor: pointer;
       text-align: left;
       position: relative;
-      transition: background-color 0.12s ease;
+      transition: background-color 0.14s ease, box-shadow 0.14s ease;
     }
 
     .cal-day-cell:hover {
@@ -1302,21 +1280,15 @@
     }
 
     .cal-day-cell.is-selected {
-      background: rgba(46, 230, 166, 0.08);
+      background: rgba(46, 230, 166, 0.09);
       box-shadow: inset 0 0 0 2px var(--primary);
       z-index: 1;
-    }
-
-    .cal-day-cell.is-drag-over {
-      background: rgba(79, 139, 255, 0.16);
-      box-shadow: inset 0 0 0 2px var(--secondary);
     }
 
     .cal-day-head {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 4px;
+      justify-content: flex-start;
     }
 
     .cal-day-num {
@@ -1337,29 +1309,6 @@
       box-shadow: 0 0 0 3px rgba(46, 230, 166, 0.22);
     }
 
-    .cal-cell-add {
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      display: grid;
-      place-items: center;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text-muted);
-      opacity: 0;
-      transition: opacity 0.12s ease, background-color 0.12s ease, color 0.12s ease;
-    }
-
-    .cal-day-cell:hover .cal-cell-add,
-    .cal-day-cell.is-selected .cal-cell-add {
-      opacity: 1;
-    }
-
-    .cal-cell-add:hover {
-      background: var(--primary-container);
-      color: var(--primary);
-    }
-
     .cal-cell-events {
       display: flex;
       flex-direction: column;
@@ -1373,7 +1322,7 @@
       gap: 5px;
       padding: 3px 6px;
       border-radius: 7px;
-      background: rgba(34, 43, 62, 0.72);
+      background: rgba(34, 43, 62, 0.78);
       border-left: 3px solid var(--medium);
       font-size: 11px;
       font-weight: 600;
@@ -1381,7 +1330,7 @@
       min-width: 0;
       overflow: hidden;
       cursor: pointer;
-      transition: background-color 0.1s ease;
+      transition: background-color 0.12s ease;
     }
 
     .cal-event-chip:hover {
@@ -1389,7 +1338,7 @@
     }
 
     .cal-event-chip.done {
-      opacity: 0.52;
+      opacity: 0.5;
       text-decoration: line-through;
     }
 
@@ -1407,12 +1356,6 @@
       min-width: 0;
     }
 
-    .cal-event-time {
-      color: var(--text-muted);
-      font-size: 10px;
-      flex-shrink: 0;
-    }
-
     .cal-more-badge {
       font-size: 10px;
       font-weight: 700;
@@ -1422,7 +1365,7 @@
 
     .cal-mobile-dots {
       display: none;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
       justify-content: center;
       gap: 3px;
@@ -1430,199 +1373,38 @@
     }
 
     .cal-mobile-dot {
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
       border-radius: 999px;
+      flex-shrink: 0;
     }
 
-    /* Mini Month Navigator */
-    .cal-mini-grid {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 2px;
-      text-align: center;
-    }
-
-    .cal-mini-day {
-      height: 30px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      display: grid;
-      place-items: center;
-      position: relative;
-      color: var(--text);
-    }
-
-    .cal-mini-day:hover {
-      background: var(--surface-high);
-    }
-
-    .cal-mini-day.is-outside {
-      color: rgba(148, 163, 184, 0.4);
-    }
-
-    .cal-mini-day.is-today {
-      border: 1px solid var(--primary);
-      color: var(--primary);
-    }
-
-    .cal-mini-day.is-selected {
-      background: var(--primary);
-      color: var(--on-primary);
-    }
-
-    .cal-mini-day.has-tasks::after {
-      content: "";
-      position: absolute;
-      bottom: 2px;
-      width: 4px;
-      height: 4px;
-      border-radius: 999px;
-      background: var(--secondary);
-    }
-
-    .cal-mini-day.is-selected.has-tasks::after {
-      background: var(--on-primary);
-    }
-
-    /* Week & Day Timeline Views */
-    .cal-timeline-scroll {
-      max-height: clamp(420px, 64dvh, 640px);
-      overflow: auto;
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
-      border: 1px solid var(--outline-subtle);
-      border-radius: 16px;
-      background: var(--surface);
-      position: relative;
-    }
-
-    .cal-week-header {
-      display: grid;
-      grid-template-columns: 52px repeat(7, minmax(88px, 1fr));
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      background: var(--surface-high);
-      border-bottom: 1px solid var(--outline);
-    }
-
-    .cal-week-day-hdr {
-      padding: 8px 6px;
-      text-align: center;
-      font-size: 12px;
-      font-weight: 700;
-      border-left: 1px solid var(--outline-subtle);
-      color: var(--text-muted);
-    }
-
-    .cal-week-day-hdr.is-today {
-      color: var(--primary);
-    }
-
-    .cal-week-day-hdr.is-selected {
-      background: rgba(46, 230, 166, 0.12);
-      color: #FFFFFF;
-    }
-
-    .cal-week-body {
-      display: grid;
-      grid-template-columns: 52px repeat(7, minmax(88px, 1fr));
-      position: relative;
-    }
-
-    .cal-day-body {
-      display: grid;
-      grid-template-columns: 56px minmax(0, 1fr);
-      position: relative;
-    }
-
-    .cal-hour-label {
-      height: 52px;
-      padding: 4px 6px 0 0;
-      text-align: right;
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--text-muted);
-      border-bottom: 1px solid var(--outline-subtle);
-      background: var(--surface);
-    }
-
-    .cal-hour-slot {
-      min-height: 52px;
-      padding: 3px 4px;
-      border-bottom: 1px solid var(--outline-subtle);
-      border-left: 1px solid var(--outline-subtle);
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      cursor: pointer;
-      position: relative;
-      transition: background-color 0.1s ease;
-    }
-
-    .cal-hour-slot:hover {
-      background: rgba(46, 230, 166, 0.06);
-    }
-
-    .cal-hour-slot.is-drag-over {
-      background: rgba(79, 139, 255, 0.18);
-    }
-
-    .cal-now-line {
-      position: absolute;
-      left: 0;
-      right: 0;
-      height: 2px;
-      background: var(--urgent);
-      pointer-events: none;
-      z-index: 3;
-    }
-
-    .cal-now-line::before {
-      content: "";
-      position: absolute;
-      left: -4px;
-      top: -3px;
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: var(--urgent);
-    }
-
-    .cal-composer-box {
-      padding: 10px;
-      border-radius: 14px;
-      background: var(--surface-high);
-      border: 1px solid var(--outline-subtle);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .cal-composer-primary {
+    .cal-quick-form {
       display: flex;
       gap: 8px;
       align-items: center;
     }
 
-    .cal-composer-meta {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      align-items: center;
+    .cal-quick-form .input {
+      flex: 1;
+      min-width: 0;
+      min-height: 42px;
     }
 
     .cal-agenda-task {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       gap: 10px;
       padding: 10px 12px;
       border-radius: 14px;
       background: var(--surface-high);
       border: 1px solid var(--outline-subtle);
       contain: layout style;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .cal-agenda-task:hover {
+      border-color: var(--outline);
     }
 
     .cal-agenda-task.projected {
@@ -1645,7 +1427,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       .cal-layout {
-        grid-template-columns: minmax(0, 1fr) 345px;
+        grid-template-columns: minmax(0, 1.45fr) minmax(300px, 360px);
         gap: 18px;
       }
       .cal-agenda-card {
@@ -1665,20 +1447,18 @@
     /* Large Desktops / Ultrawide */
     @media (min-width: 1360px) {
       .app-shell {
-        max-width: 1460px;
+        max-width: 1440px;
       }
       .tasks-grid {
         grid-template-columns: 360px minmax(0, 1fr);
         gap: 24px;
       }
       .cal-layout {
-        grid-template-columns: 250px minmax(0, 1fr) 360px;
-        gap: 20px;
+        grid-template-columns: minmax(0, 1.6fr) 380px;
+        gap: 22px;
       }
-      .cal-mini-aside {
-        display: flex;
-        position: sticky;
-        top: 84px;
+      .cal-day-cell {
+        min-height: 108px;
       }
       .focus-grid {
         grid-template-columns: 440px minmax(0, 1fr);
@@ -1700,11 +1480,11 @@
         gap: 28px;
       }
       .cal-layout {
-        grid-template-columns: 280px minmax(0, 1fr) 400px;
-        gap: 26px;
+        grid-template-columns: minmax(0, 1.7fr) 420px;
+        gap: 28px;
       }
       .cal-day-cell {
-        min-height: 124px;
+        min-height: 126px;
       }
       .focus-grid {
         grid-template-columns: 480px minmax(0, 1fr);
@@ -1719,13 +1499,7 @@
       }
     }
 
-    @media (max-width: 1080px) {
-      .cal-event-time {
-        display: none;
-      }
-    }
-
-    /* Narrow Phones */
+    /* Narrow Tablets & Phones */
     @media (max-width: 680px) {
       .chip-rail {
         flex-wrap: nowrap;
@@ -1736,27 +1510,25 @@
       .chip-rail::-webkit-scrollbar {
         display: none;
       }
-      .cal-main-card {
-        padding: 8px;
+      .cal-toolbar {
+        padding: 10px;
       }
-      .cal-right-cluster {
+      .cal-nav-cluster {
         width: 100%;
         justify-content: space-between;
       }
+      #calOpenFullEditorBtn {
+        width: 100%;
+      }
       .cal-day-cell {
-        min-height: 52px;
-        padding: 5px 2px;
+        min-height: 50px;
+        padding: 5px 2px 6px;
         align-items: center;
       }
       .cal-day-head {
         justify-content: center;
       }
-      .cal-day-num {
-        width: 24px;
-        height: 24px;
-        font-size: 12px;
-      }
-      .cal-cell-add, .cal-cell-events {
+      .cal-cell-events {
         display: none;
       }
       .cal-mobile-dots {
@@ -1802,6 +1574,14 @@
       }
       .avatar-btn {
         padding: 4px;
+      }
+      .cal-period-select {
+        font-size: 12px;
+        padding: 4px 4px;
+      }
+      .cal-period-capsule .icon-btn {
+        width: 30px;
+        height: 30px;
       }
     }
 
@@ -1958,63 +1738,25 @@
       <!-- Calendar Panel -->
       <div id="calendarPanel" class="hidden">
         <div class="cal-toolbar">
-          <div class="cal-toolbar-main">
-            <div class="cal-nav-cluster">
-              <button id="calTodayBtn" class="btn btn-primary cal-btn-compact" type="button">Today</button>
-              <div class="cal-period-capsule">
-                <button id="calPrevBtn" class="icon-btn" type="button" title="Previous period" aria-label="Previous period">&lsaquo;</button>
-                <select id="calMonthSelect" class="cal-period-select" aria-label="Select month"></select>
-                <select id="calYearSelect" class="cal-period-select" aria-label="Select year"></select>
-                <button id="calNextBtn" class="icon-btn" type="button" title="Next period" aria-label="Next period">&rsaquo;</button>
-              </div>
-            </div>
-
-            <div class="cal-right-cluster">
-              <div id="calViewModes" class="cal-segmented" role="tablist" aria-label="Calendar view mode"></div>
-              <button id="calFiltersToggleBtn" class="pill" type="button" aria-expanded="false" style="min-height:36px;">Filters</button>
+          <div class="cal-nav-cluster">
+            <button id="calTodayBtn" class="btn btn-primary cal-btn-compact" type="button">Today</button>
+            <div class="cal-period-capsule">
+              <button id="calPrevBtn" class="icon-btn" type="button" title="Previous month" aria-label="Previous month">&lsaquo;</button>
+              <select id="calMonthSelect" class="cal-period-select" aria-label="Select month"></select>
+              <select id="calYearSelect" class="cal-period-select" aria-label="Select year"></select>
+              <button id="calNextBtn" class="icon-btn" type="button" title="Next month" aria-label="Next month">&rsaquo;</button>
             </div>
           </div>
-
-          <div id="calFilterBar" class="cal-filter-bar hidden">
-            <input id="calSearchInput" class="input cal-select-compact" type="search" placeholder="Filter tasks..." style="flex:1 1 160px;min-width:140px;" />
-            <select id="calProjectFilter" class="select cal-select-compact" aria-label="Filter calendar by list"></select>
-            <button id="calShowDoneBtn" class="pill" type="button">Show Done</button>
-            <button id="calWeekStartBtn" class="pill" type="button" title="Toggle Sunday or Monday start">Starts: Sun</button>
-          </div>
+          <button id="calOpenFullEditorBtn" class="btn btn-outline cal-btn-compact" type="button">+ New Task</button>
         </div>
 
         <div class="cal-layout">
-          <!-- Left Mini Calendar & Month Summary (Large Desktop / TV) -->
-          <aside class="cal-mini-aside">
-            <div class="card" style="padding:14px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                <span id="calMiniMonthLabel" style="font-size:13px;font-weight:700;color:#FFFFFF;">Month</span>
-                <div style="display:flex;gap:4px;">
-                  <button id="calMiniPrevBtn" class="icon-btn" type="button" style="width:28px;height:28px;border-radius:8px;" aria-label="Previous month">&lsaquo;</button>
-                  <button id="calMiniNextBtn" class="icon-btn" type="button" style="width:28px;height:28px;border-radius:8px;" aria-label="Next month">&rsaquo;</button>
-                </div>
-              </div>
-              <div id="calMiniWeekdays" class="cal-mini-grid" style="margin-bottom:4px;font-size:10px;color:var(--text-muted);font-weight:700;"></div>
-              <div id="calMiniGrid" class="cal-mini-grid"></div>
-            </div>
-
-            <div class="card" style="padding:14px;">
-              <div class="sidebar-section-label">Month Snapshot</div>
-              <div class="stats-row" style="grid-template-columns:repeat(2,minmax(0,1fr));">
-                <div class="stat-box"><div id="calStatScheduled" class="stat-val">0</div><div class="stat-lbl">Scheduled</div></div>
-                <div class="stat-box"><div id="calStatDone" class="stat-val">0</div><div class="stat-lbl">Completed</div></div>
-              </div>
-            </div>
-          </aside>
-
-          <!-- Center Main Calendar Grid / Timeline / Schedule -->
-          <div id="calMainCard" class="card cal-main-card">
+          <div class="card cal-main-card">
             <div id="calMainSurface"></div>
           </div>
 
-          <!-- Right Selected Day Agenda & Quick Task Creator -->
           <aside class="card cal-agenda-card">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div class="cal-agenda-head">
               <div style="min-width:0;">
                 <div style="font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:0.05em;">Selected Day</div>
                 <div id="calSelectedDayHeading" style="font-size:16px;font-weight:700;color:#FFFFFF;margin-top:2px;">Today</div>
@@ -2022,40 +1764,19 @@
               <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
                 <button id="calDayPrevBtn" class="icon-btn" type="button" style="width:34px;height:34px;" aria-label="Previous day">&lsaquo;</button>
                 <button id="calDayNextBtn" class="icon-btn" type="button" style="width:34px;height:34px;" aria-label="Next day">&rsaquo;</button>
-                <button id="calOpenFullEditorBtn" class="btn btn-outline cal-btn-compact" type="button">+ New</button>
               </div>
             </div>
 
-            <div class="cal-composer-box">
-              <div class="cal-composer-primary">
-                <input id="calDayQuickInput" class="input" type="text" maxlength="140" placeholder="Add task for this day..." style="min-height:40px;" />
-                <button id="calDayQuickAddBtn" class="btn btn-primary cal-btn-compact" type="button" style="min-height:40px;">Add</button>
-              </div>
-              <div class="cal-composer-meta">
-                <input id="calComposerTimeInput" class="input cal-select-compact" type="time" value="20:00" style="width:112px;" aria-label="Task due time" />
-                <select id="calComposerPriority" class="select cal-select-compact" style="flex:1;min-width:90px;" aria-label="Task priority">
-                  <option value="LOW">Low</option>
-                  <option value="MEDIUM" selected>Medium</option>
-                  <option value="HIGH">High</option>
-                  <option value="URGENT">Urgent</option>
-                </select>
-                <select id="calComposerProject" class="select cal-select-compact" style="flex:1;min-width:100px;" aria-label="Task list"></select>
-              </div>
+            <div class="cal-quick-form">
+              <input id="calDayQuickInput" class="input" type="text" maxlength="140" placeholder="Add task for this day..." />
+              <button id="calDayQuickAddBtn" class="btn btn-primary cal-btn-compact" type="button">Add</button>
             </div>
 
             <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span class="sidebar-section-label" style="margin-bottom:0;">Day Schedule</span>
+              <span class="sidebar-section-label" style="margin-bottom:0;">Tasks</span>
               <span id="calDayCountBadge" class="date-count">0</span>
             </div>
             <div id="calDayTasksList" class="task-list"></div>
-
-            <div style="border-top:1px solid var(--outline-subtle);padding-top:10px;">
-              <button id="calToggleUnschedBtn" class="pill" type="button" style="width:100%;justify-content:space-between;">
-                <span>Unscheduled Tasks</span>
-                <span id="calAgendaUnschedCount">0</span>
-              </button>
-              <div id="calAgendaUnschedList" class="task-list hidden" style="margin-top:8px;max-height:220px;overflow-y:auto;"></div>
-            </div>
           </aside>
         </div>
       </div>
@@ -2465,17 +2186,9 @@
       },
       deliveredReminders: loadJson(DELIVERED_REMINDERS_KEY, {}),
       calendar: {
-        viewMode: "MONTH",
         cursorYear: nowInit.getFullYear(),
         cursorMonth: nowInit.getMonth(),
-        selectedDateKey: toLocalDateKey(nowInit),
-        weekStartsOn: Number(localStorage.getItem("tallygrid_week_start") || 0),
-        showCompleted: localStorage.getItem("tallygrid_cal_done") !== "0",
-        projectId: "",
-        searchQuery: "",
-        composerTime: "20:00",
-        showUnscheduled: false,
-        filtersExpanded: false
+        selectedDateKey: toLocalDateKey(nowInit)
       },
       editorDraft: {
         priority: "MEDIUM",
@@ -3157,8 +2870,8 @@
         }
       }
 
-      renderCalendarSection();
-      renderFocusSection();
+      if (state.activeTab === "CALENDAR") renderCalendarSection();
+      if (state.activeTab === "FOCUS") renderFocusSection();
     }
 
     function buildTaskRow(task) {
@@ -3881,7 +3594,7 @@
       $("focusPanel").classList.toggle("hidden", tab !== "FOCUS");
       $("topSearchToggleBtn").classList.toggle("hidden", tab !== "TASKS");
       if (tab === "CALENDAR") renderCalendarSection();
-      renderFocusSection();
+      if (tab === "FOCUS") renderFocusSection();
     }
 
     $("tabTasksBtn").addEventListener("click", () => switchTab("TASKS"));
@@ -3889,26 +3602,17 @@
     $("tabFocusBtn").addEventListener("click", () => switchTab("FOCUS"));
 
     // =========================================================================
-    // Google Calendar-Style Workspace (Month, Week, Day, Schedule, Any Month)
+    // Ultra-Simple Calendar (Any Month + Day Selection + Task Creation)
     // =========================================================================
     const MONTH_NAMES = [
       "January", "February", "March", "April", "May", "June",
       "July", "August", "September", "October", "November", "December"
     ];
     const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const WEEKDAY_NARROW = ["S", "M", "T", "W", "T", "F", "S"];
 
     function fromLocalDateKey(key, hour = 20, minute = 0) {
       const [y, m, d] = key.split("-").map(Number);
       return new Date(y, (m || 1) - 1, d || 1, hour, minute, 0, 0).getTime();
-    }
-
-    function parseTimeInput(str) {
-      const [hh, mm] = String(str || "20:00").split(":").map(Number);
-      return {
-        hour: Number.isFinite(hh) ? Math.max(0, Math.min(23, hh)) : 20,
-        minute: Number.isFinite(mm) ? Math.max(0, Math.min(59, mm)) : 0
-      };
     }
 
     function addDaysToKey(key, delta) {
@@ -3951,26 +3655,13 @@
       return false;
     }
 
-    function getFilteredCalendarTasks() {
-      const q = state.calendar.searchQuery.trim().toLowerCase();
-      return state.tasks.filter((t) => {
-        if (!state.calendar.showCompleted && t.completed) return false;
-        if (state.calendar.projectId && t.projectId !== state.calendar.projectId) return false;
-        if (q) {
-          const hay = [t.title || "", t.notes || "", ...(t.tags || [])].join(" ").toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-    }
-
-    function getEventsForDateKey(dateKey, filteredTasks, actualByKey) {
+    function getEventsForDateKey(dateKey, actualByKey) {
       const [y, m, d] = dateKey.split("-").map(Number);
       const dayObj = new Date(y, m - 1, d, 12, 0, 0, 0);
       const actual = (actualByKey.get(dateKey) || []).map((t) => ({ task: t, projected: false }));
       const projected = [];
       const actualIds = new Set(actual.map((e) => e.task.id));
-      for (const t of filteredTasks) {
+      for (const t of state.tasks) {
         if (actualIds.has(t.id)) continue;
         if (doesTaskRecurOnDay(t, dayObj, dateKey)) {
           projected.push({ task: t, projected: true });
@@ -4000,73 +3691,13 @@
       }
     }
 
-    async function rescheduleTaskToDate(taskId, targetKey, targetHour = null) {
-      const uid = state.user?.uid;
-      const task = state.tasks.find((t) => t.id === taskId);
-      if (!uid || !task) return;
-      const prevDue = task.dueAtMillis;
-      const prevDt = prevDue ? new Date(prevDue) : null;
-      const hr = targetHour !== null ? targetHour : (prevDt ? prevDt.getHours() : 20);
-      const min = targetHour !== null ? 0 : (prevDt ? prevDt.getMinutes() : 0);
-      const nextDue = fromLocalDateKey(targetKey, hr, min);
-
-      task.dueAtMillis = nextDue;
-      state.calendar.selectedDateKey = targetKey;
-      scheduleWorkspaceRender();
-      try {
-        await updateDoc(doc(db, "users", uid, "tasks", taskId), {
-          dueAtMillis: nextDue,
-          updatedAt: serverTimestamp()
-        });
-        showNotice("Scheduled \"" + task.title + "\" for " + targetKey);
-      } catch (err) {
-        if (prevDue !== undefined) task.dueAtMillis = prevDue;
-        else delete task.dueAtMillis;
-        scheduleWorkspaceRender();
-        showNotice("Failed to reschedule task: " + err.message, true);
-      }
-    }
-
-    function attachDropTarget(el, targetKey, targetHour = null) {
-      el.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        el.classList.add("is-drag-over");
-      });
-      el.addEventListener("dragleave", () => {
-        el.classList.remove("is-drag-over");
-      });
-      el.addEventListener("drop", (e) => {
-        e.preventDefault();
-        el.classList.remove("is-drag-over");
-        const taskId = e.dataTransfer?.getData("text/plain");
-        if (taskId) rescheduleTaskToDate(taskId, targetKey, targetHour);
-      });
-    }
-
     function buildCalEventChip(entry) {
       const { task, projected } = entry;
       const chip = document.createElement("div");
       chip.className = "cal-event-chip" + (task.completed ? " done" : "") + (projected ? " projected" : "");
       const proj = state.projects.find((p) => p.id === task.projectId);
       chip.style.borderLeftColor = proj?.colorHex || PRIORITY_CONFIG[task.priority]?.color || "#FFC145";
-      if (!projected) {
-        chip.draggable = true;
-        chip.addEventListener("dragstart", (e) => {
-          e.stopPropagation();
-          e.dataTransfer?.setData("text/plain", task.id);
-        });
-      }
-      if (task.dueAtMillis) {
-        const dt = new Date(task.dueAtMillis);
-        const h = dt.getHours();
-        const m = dt.getMinutes();
-        const ampm = h >= 12 ? "p" : "a";
-        const h12 = h % 12 || 12;
-        const timeSpan = document.createElement("span");
-        timeSpan.className = "cal-event-time";
-        timeSpan.textContent = m === 0 ? (h12 + ampm) : (h12 + ":" + String(m).padStart(2, "0") + ampm);
-        chip.appendChild(timeSpan);
-      }
+
       const titleSpan = document.createElement("span");
       titleSpan.className = "cal-event-title";
       titleSpan.textContent = task.title || "";
@@ -4079,9 +3710,9 @@
       return chip;
     }
 
-    function buildMonthCells(year, month, weekStartsOn) {
+    function buildMonthCells(year, month) {
       const first = new Date(year, month, 1, 12, 0, 0, 0);
-      const offset = (first.getDay() - weekStartsOn + 7) % 7;
+      const offset = first.getDay();
       const cells = [];
       for (let i = 0; i < 42; i++) {
         const d = new Date(year, month, 1 - offset + i, 12, 0, 0, 0);
@@ -4094,70 +3725,14 @@
       return cells;
     }
 
-    function buildWeekDays(selectedKey, weekStartsOn) {
-      const [y, m, d] = selectedKey.split("-").map(Number);
-      const sel = new Date(y, m - 1, d, 12, 0, 0, 0);
-      const offset = (sel.getDay() - weekStartsOn + 7) % 7;
-      const days = [];
-      for (let i = 0; i < 7; i++) {
-        const day = new Date(y, m - 1, d - offset + i, 12, 0, 0, 0);
-        days.push({ date: day, key: toLocalDateKey(day) });
-      }
-      return days;
-    }
-
-    function renderMiniCalendar(filteredTasks, actualByKey, todayKey) {
-      const { cursorYear, cursorMonth, selectedDateKey, weekStartsOn } = state.calendar;
-      $("calMiniMonthLabel").textContent = MONTH_NAMES[cursorMonth] + " " + cursorYear;
-
-      const wRow = $("calMiniWeekdays");
-      wRow.replaceChildren();
-      for (let i = 0; i < 7; i++) {
-        const idx = (weekStartsOn + i) % 7;
-        const el = document.createElement("div");
-        el.textContent = WEEKDAY_NARROW[idx];
-        wRow.appendChild(el);
-      }
-
-      const grid = $("calMiniGrid");
-      grid.replaceChildren();
-      for (const cell of buildMonthCells(cursorYear, cursorMonth, weekStartsOn)) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "cal-mini-day";
-        if (!cell.inMonth) btn.classList.add("is-outside");
-        if (cell.key === todayKey) btn.classList.add("is-today");
-        if (cell.key === selectedDateKey) btn.classList.add("is-selected");
-        const evs = getEventsForDateKey(cell.key, filteredTasks, actualByKey);
-        if (evs.length > 0) btn.classList.add("has-tasks");
-        btn.textContent = String(cell.date.getDate());
-        attachDropTarget(btn, cell.key);
-        btn.addEventListener("click", () => selectCalendarDay(cell.key));
-        grid.appendChild(btn);
-      }
-
-      let monthScheduled = 0;
-      let monthDone = 0;
-      const prefix = cursorYear + "-" + String(cursorMonth + 1).padStart(2, "0") + "-";
-      for (const t of state.tasks) {
-        if (!t.dueAtMillis) continue;
-        if (toLocalDateKey(t.dueAtMillis).startsWith(prefix)) {
-          monthScheduled += 1;
-          if (t.completed) monthDone += 1;
-        }
-      }
-      $("calStatScheduled").textContent = String(monthScheduled);
-      $("calStatDone").textContent = String(monthDone);
-    }
-
-    function renderMonthView(surface, filteredTasks, actualByKey, todayKey) {
-      const { cursorYear, cursorMonth, selectedDateKey, weekStartsOn } = state.calendar;
+    function renderMonthView(surface, actualByKey, todayKey) {
+      const { cursorYear, cursorMonth, selectedDateKey } = state.calendar;
       const wRow = document.createElement("div");
       wRow.className = "cal-weekdays";
-      for (let i = 0; i < 7; i++) {
+      for (const label of WEEKDAY_SHORT) {
         const wd = document.createElement("div");
         wd.className = "cal-weekday";
-        wd.textContent = WEEKDAY_SHORT[(weekStartsOn + i) % 7];
+        wd.textContent = label;
         wRow.appendChild(wd);
       }
 
@@ -4165,8 +3740,8 @@
       grid.className = "cal-month-grid";
       grid.setAttribute("role", "grid");
 
-      for (const cell of buildMonthCells(cursorYear, cursorMonth, weekStartsOn)) {
-        const evs = getEventsForDateKey(cell.key, filteredTasks, actualByKey);
+      for (const cell of buildMonthCells(cursorYear, cursorMonth)) {
+        const evs = getEventsForDateKey(cell.key, actualByKey);
         const box = document.createElement("div");
         box.className = "cal-day-cell";
         box.setAttribute("role", "gridcell");
@@ -4174,13 +3749,11 @@
         if (!cell.inMonth) box.classList.add("is-outside");
         if (cell.key === todayKey) box.classList.add("is-today");
         if (cell.key === selectedDateKey) box.classList.add("is-selected");
-        attachDropTarget(box, cell.key);
 
         box.addEventListener("click", () => selectCalendarDay(cell.key));
         box.addEventListener("dblclick", () => {
           selectCalendarDay(cell.key);
-          const { hour, minute } = parseTimeInput(state.calendar.composerTime);
-          openTaskModal(null, fromLocalDateKey(cell.key, hour, minute));
+          openTaskModal(null, fromLocalDateKey(cell.key, 20, 0));
         });
         box.addEventListener("keydown", (e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -4194,18 +3767,7 @@
         const num = document.createElement("span");
         num.className = "cal-day-num";
         num.textContent = String(cell.date.getDate());
-        const addBtn = document.createElement("button");
-        addBtn.type = "button";
-        addBtn.className = "cal-cell-add";
-        addBtn.title = "Create task on " + cell.key;
-        addBtn.textContent = "+";
-        addBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          selectCalendarDay(cell.key);
-          const { hour, minute } = parseTimeInput(state.calendar.composerTime);
-          openTaskModal(null, fromLocalDateKey(cell.key, hour, minute));
-        });
-        head.append(num, addBtn);
+        head.appendChild(num);
 
         const evWrap = document.createElement("div");
         evWrap.className = "cal-cell-events";
@@ -4243,174 +3805,19 @@
       surface.append(wRow, grid);
     }
 
-    function formatHourLabel(hr) {
-      if (hr === 0) return "12a";
-      if (hr < 12) return hr + "a";
-      if (hr === 12) return "12p";
-      return (hr - 12) + "p";
-    }
-
-    function renderWeekOrDayTimeline(surface, isWeek, filteredTasks, actualByKey, todayKey) {
-      const { selectedDateKey, weekStartsOn } = state.calendar;
-      const days = isWeek
-        ? buildWeekDays(selectedDateKey, weekStartsOn)
-        : [{ date: new Date(fromLocalDateKey(selectedDateKey, 12, 0)), key: selectedDateKey }];
-
-      const scroller = document.createElement("div");
-      scroller.className = "cal-timeline-scroll";
-
-      if (isWeek) {
-        const hdr = document.createElement("div");
-        hdr.className = "cal-week-header";
-        const corner = document.createElement("div");
-        corner.style.cssText = "padding:8px 4px;font-size:10px;color:var(--text-muted);text-align:center;";
-        corner.textContent = "TIME";
-        hdr.appendChild(corner);
-
-        for (const d of days) {
-          const colHdr = document.createElement("button");
-          colHdr.type = "button";
-          colHdr.className = "cal-week-day-hdr" + (d.key === todayKey ? " is-today" : "") + (d.key === selectedDateKey ? " is-selected" : "");
-          colHdr.textContent = WEEKDAY_SHORT[d.date.getDay()] + " " + d.date.getDate();
-          colHdr.addEventListener("click", () => selectCalendarDay(d.key));
-          hdr.appendChild(colHdr);
-        }
-        scroller.appendChild(hdr);
-      }
-
-      const body = document.createElement("div");
-      body.className = isWeek ? "cal-week-body" : "cal-day-body";
-
-      const dayEventsMap = new Map();
-      for (const d of days) {
-        const list = getEventsForDateKey(d.key, filteredTasks, actualByKey);
-        const byHour = new Map();
-        for (const entry of list) {
-          const dt = entry.task.dueAtMillis ? new Date(entry.task.dueAtMillis) : null;
-          const hr = dt ? dt.getHours() : 9;
-          if (!byHour.has(hr)) byHour.set(hr, []);
-          byHour.get(hr).push(entry);
-        }
-        dayEventsMap.set(d.key, byHour);
-      }
-
-      for (let hr = 0; hr < 24; hr++) {
-        const lbl = document.createElement("div");
-        lbl.className = "cal-hour-label";
-        lbl.textContent = formatHourLabel(hr);
-        body.appendChild(lbl);
-
-        for (const d of days) {
-          const slot = document.createElement("div");
-          slot.className = "cal-hour-slot";
-          attachDropTarget(slot, d.key, hr);
-          slot.addEventListener("click", () => {
-            state.calendar.composerTime = String(hr).padStart(2, "0") + ":00";
-            selectCalendarDay(d.key, true);
-          });
-          slot.addEventListener("dblclick", () => {
-            selectCalendarDay(d.key);
-            openTaskModal(null, fromLocalDateKey(d.key, hr, 0));
-          });
-          const entries = dayEventsMap.get(d.key)?.get(hr) || [];
-          for (const entry of entries) {
-            slot.appendChild(buildCalEventChip(entry));
-          }
-          body.appendChild(slot);
-        }
-      }
-
-      // Live current-time indicator if today is visible in timeline
-      if (days.some((d) => d.key === todayKey)) {
-        const now = new Date();
-        const nowTop = (now.getHours() + now.getMinutes() / 60) * 52;
-        const line = document.createElement("div");
-        line.className = "cal-now-line";
-        line.style.top = nowTop + "px";
-        line.style.left = isWeek ? "52px" : "56px";
-        body.appendChild(line);
-      }
-
-      scroller.appendChild(body);
-      surface.appendChild(scroller);
-      requestAnimationFrame(() => {
-        scroller.scrollTop = 7 * 52;
-      });
-    }
-
-    function renderScheduleView(surface, filteredTasks, actualByKey, todayKey) {
-      const { cursorYear, cursorMonth, selectedDateKey } = state.calendar;
-      const daysInMonth = new Date(cursorYear, cursorMonth + 1, 0).getDate();
-      const wrap = document.createElement("div");
-      wrap.className = "task-list";
-
-      let shownDays = 0;
-      for (let day = 1; day <= daysInMonth; day++) {
-        const key = cursorYear + "-" + String(cursorMonth + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0");
-        const evs = getEventsForDateKey(key, filteredTasks, actualByKey);
-        if (evs.length === 0 && key !== selectedDateKey && key !== todayKey) continue;
-        shownDays += 1;
-
-        const dt = new Date(cursorYear, cursorMonth, day, 12, 0, 0, 0);
-        const hdr = document.createElement("div");
-        hdr.className = "date-heading";
-        const lbl = document.createElement("button");
-        lbl.type = "button";
-        lbl.style.cssText = "font-weight:700;color:" + (key === selectedDateKey ? "var(--primary)" : "inherit") + ";";
-        lbl.textContent = dt.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + (key === todayKey ? " · Today" : "");
-        lbl.addEventListener("click", () => selectCalendarDay(key));
-        const line = document.createElement("span");
-        line.className = "date-heading-line";
-        const cnt = document.createElement("span");
-        cnt.className = "date-count";
-        cnt.textContent = String(evs.length);
-        hdr.append(lbl, line, cnt);
-        wrap.appendChild(hdr);
-
-        if (evs.length === 0) {
-          const empty = document.createElement("button");
-          empty.type = "button";
-          empty.className = "pill";
-          empty.textContent = "+ Add task for " + dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-          empty.addEventListener("click", () => {
-            selectCalendarDay(key);
-            openTaskModal(null, fromLocalDateKey(key, 20, 0));
-          });
-          wrap.appendChild(empty);
-        } else {
-          for (const entry of evs) {
-            wrap.appendChild(buildAgendaItem(entry));
-          }
-        }
-      }
-
-      if (shownDays === 0) {
-        const empty = document.createElement("div");
-        empty.style.cssText = "padding:24px;text-align:center;color:var(--text-muted);";
-        empty.textContent = "No tasks scheduled in " + MONTH_NAMES[cursorMonth] + " " + cursorYear + ". Select any day to add one.";
-        wrap.appendChild(empty);
-      }
-
-      surface.appendChild(wrap);
-    }
-
     function buildAgendaItem(entry) {
       const { task, projected } = entry;
       const item = document.createElement("div");
       item.className = "cal-agenda-task" + (projected ? " projected" : "");
-      if (!projected) {
-        item.draggable = true;
-        item.addEventListener("dragstart", (e) => e.dataTransfer?.setData("text/plain", task.id));
-      }
 
       const pColor = PRIORITY_CONFIG[task.priority]?.color || "#FFC145";
       const check = document.createElement("button");
       check.type = "button";
       check.className = "check-btn" + (task.completed ? " done" : "");
       check.style.borderColor = pColor;
-      check.style.marginTop = "2px";
       check.textContent = task.completed ? "\u2713" : "";
       check.title = projected ? "Recurring task occurrence" : (task.completed ? "Mark incomplete" : "Mark complete");
+      check.setAttribute("aria-label", check.title);
       check.addEventListener("click", () => {
         if (projected) openTaskModal(task);
         else toggleTaskCompletion(task);
@@ -4440,83 +3847,18 @@
         bits.push(new Date(task.dueAtMillis).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
       }
       if (proj) bits.push(proj.name);
-      if (task.priority && task.priority !== "MEDIUM") bits.push(PRIORITY_CONFIG[task.priority]?.label || task.priority);
-      if (projected) bits.push("Projected · " + task.recurrence.toLowerCase());
+      if (projected) bits.push("Recurring · " + task.recurrence.toLowerCase());
       else if (task.recurrence && task.recurrence !== "NONE") bits.push(task.recurrence.toLowerCase());
-      if (Array.isArray(task.subtasks) && task.subtasks.length > 0) {
-        bits.push(task.subtasks.filter((s) => s.done).length + "/" + task.subtasks.length + " sub");
+      if (bits.length > 0) {
+        const txt = document.createElement("span");
+        txt.textContent = bits.join(" · ");
+        meta.appendChild(txt);
       }
-      const txt = document.createElement("span");
-      txt.textContent = bits.join(" · ");
-      meta.appendChild(txt);
-      body.append(title, meta);
+      body.appendChild(title);
+      if (meta.childNodes.length > 0) body.appendChild(meta);
 
-      const acts = document.createElement("div");
-      acts.className = "task-actions";
-      if (!projected && !task.completed) {
-        const nextBtn = document.createElement("button");
-        nextBtn.type = "button";
-        nextBtn.className = "icon-btn";
-        nextBtn.style.cssText = "width:34px;height:34px;font-size:11px;font-weight:700;";
-        nextBtn.title = "Move to next day";
-        nextBtn.textContent = "+1d";
-        nextBtn.addEventListener("click", () => {
-          const curKey = task.dueAtMillis ? toLocalDateKey(task.dueAtMillis) : state.calendar.selectedDateKey;
-          rescheduleTaskToDate(task.id, addDaysToKey(curKey, 1));
-        });
-        acts.appendChild(nextBtn);
-
-        const focusBtn = document.createElement("button");
-        focusBtn.type = "button";
-        focusBtn.className = "icon-btn";
-        focusBtn.style.cssText = "width:34px;height:34px;";
-        focusBtn.title = "Focus on task";
-        focusBtn.textContent = "\u25B6";
-        focusBtn.addEventListener("click", () => {
-          selectFocusTask(task.id);
-          switchTab("FOCUS");
-        });
-        acts.appendChild(focusBtn);
-      }
-
-      item.append(check, body, acts);
+      item.append(check, body);
       return item;
-    }
-
-    function renderUnscheduledContainers(unscheduledTasks) {
-      const selKey = state.calendar.selectedDateKey;
-      $("calAgendaUnschedCount").textContent = String(unscheduledTasks.length);
-      $("calAgendaUnschedList").classList.toggle("hidden", !state.calendar.showUnscheduled);
-
-      const box = $("calAgendaUnschedList");
-      box.replaceChildren();
-      if (unscheduledTasks.length === 0) {
-        const empty = document.createElement("div");
-        empty.style.cssText = "font-size:12px;color:var(--text-muted);padding:4px 0;";
-        empty.textContent = "All active tasks have dates.";
-        box.appendChild(empty);
-        return;
-      }
-      for (const t of unscheduledTasks) {
-        const row = document.createElement("div");
-        row.className = "subtask-row";
-        row.draggable = true;
-        row.addEventListener("dragstart", (e) => e.dataTransfer?.setData("text/plain", t.id));
-        const title = document.createElement("button");
-        title.type = "button";
-        title.style.cssText = "flex:1;min-width:0;text-align:left;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-        title.textContent = t.title || "";
-        title.addEventListener("click", () => openTaskModal(t));
-        const assignBtn = document.createElement("button");
-        assignBtn.type = "button";
-        assignBtn.className = "pill";
-        assignBtn.style.cssText = "min-height:28px;padding:3px 9px;font-size:11px;";
-        assignBtn.textContent = "+ Day";
-        assignBtn.title = "Schedule on " + selKey;
-        assignBtn.addEventListener("click", () => rescheduleTaskToDate(t.id, selKey));
-        row.append(title, assignBtn);
-        box.appendChild(row);
-      }
     }
 
     function renderCalendarSection() {
@@ -4525,81 +3867,19 @@
 
       $("calMonthSelect").value = String(cal.cursorMonth);
       $("calYearSelect").value = String(cal.cursorYear);
-      $("calShowDoneBtn").classList.toggle("active", cal.showCompleted);
-      $("calWeekStartBtn").textContent = cal.weekStartsOn === 1 ? "Starts: Mon" : "Starts: Sun";
 
-      const hasActiveFilters = Boolean(cal.searchQuery.trim() || cal.projectId || !cal.showCompleted || cal.weekStartsOn === 1);
-      const showFilterBar = cal.filtersExpanded || Boolean(cal.searchQuery.trim() || cal.projectId);
-      $("calFilterBar").classList.toggle("hidden", !showFilterBar);
-      const filterBtn = $("calFiltersToggleBtn");
-      filterBtn.classList.toggle("active", cal.filtersExpanded || hasActiveFilters);
-      filterBtn.setAttribute("aria-expanded", String(showFilterBar));
-      filterBtn.textContent = hasActiveFilters && !cal.filtersExpanded ? "Filters · Active" : "Filters";
-
-      // View mode segmented control
-      const modes = [
-        ["MONTH", "Month"],
-        ["WEEK", "Week"],
-        ["DAY", "Day"],
-        ["SCHEDULE", "Schedule"]
-      ];
-      const vmRow = $("calViewModes");
-      vmRow.replaceChildren();
-      for (const [key, label] of modes) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.role = "tab";
-        b.setAttribute("aria-selected", String(cal.viewMode === key));
-        b.className = "cal-seg-btn" + (cal.viewMode === key ? " active" : "");
-        b.textContent = label;
-        b.addEventListener("click", () => {
-          cal.viewMode = key;
-          renderCalendarSection();
-        });
-        vmRow.appendChild(b);
-      }
-
-      // Sync Cloud List dropdowns (toolbar + day composer)
-      for (const selId of ["calProjectFilter", "calComposerProject"]) {
-        const sel = $(selId);
-        const desired = selId === "calProjectFilter" ? cal.projectId : sel.value;
-        sel.replaceChildren();
-        const defOpt = document.createElement("option");
-        defOpt.value = "";
-        defOpt.textContent = selId === "calProjectFilter" ? "All Lists" : "Inbox";
-        sel.appendChild(defOpt);
-        for (const p of state.projects) {
-          const opt = document.createElement("option");
-          opt.value = p.id;
-          opt.textContent = p.name || "List";
-          sel.appendChild(opt);
-        }
-        sel.value = state.projects.some((p) => p.id === desired) ? desired : "";
-      }
-
-      const filteredTasks = getFilteredCalendarTasks();
       const actualByKey = new Map();
-      const unscheduledTasks = [];
-      for (const t of filteredTasks) {
-        if (!t.dueAtMillis) {
-          if (!t.completed) unscheduledTasks.push(t);
-          continue;
-        }
+      for (const t of state.tasks) {
+        if (!t.dueAtMillis) continue;
         const k = toLocalDateKey(t.dueAtMillis);
         if (!actualByKey.has(k)) actualByKey.set(k, []);
         actualByKey.get(k).push(t);
       }
 
-      renderMiniCalendar(filteredTasks, actualByKey, todayKey);
-
       const surface = $("calMainSurface");
       surface.replaceChildren();
-      if (cal.viewMode === "MONTH") renderMonthView(surface, filteredTasks, actualByKey, todayKey);
-      else if (cal.viewMode === "WEEK") renderWeekOrDayTimeline(surface, true, filteredTasks, actualByKey, todayKey);
-      else if (cal.viewMode === "DAY") renderWeekOrDayTimeline(surface, false, filteredTasks, actualByKey, todayKey);
-      else renderScheduleView(surface, filteredTasks, actualByKey, todayKey);
+      renderMonthView(surface, actualByKey, todayKey);
 
-      // Render Selected Day Agenda & Composer
       const [sy, sm, sd] = cal.selectedDateKey.split("-").map(Number);
       const selDate = new Date(sy, sm - 1, sd, 12, 0, 0, 0);
       const isToday = cal.selectedDateKey === todayKey;
@@ -4610,36 +3890,25 @@
           : { weekday: "short", month: "short", day: "numeric" }) +
         (isToday ? " · Today" : "");
       $("calDayQuickInput").placeholder = "Add task for " + selDate.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + "...";
-      $("calComposerTimeInput").value = cal.composerTime;
 
-      const dayEvents = getEventsForDateKey(cal.selectedDateKey, filteredTasks, actualByKey);
+      const dayEvents = getEventsForDateKey(cal.selectedDateKey, actualByKey);
       $("calDayCountBadge").textContent = String(dayEvents.length);
       const dayList = $("calDayTasksList");
       dayList.replaceChildren();
       if (dayEvents.length === 0) {
         const empty = document.createElement("div");
         empty.style.cssText = "padding:14px;border-radius:12px;background:var(--surface-high);color:var(--text-muted);font-size:13px;text-align:center;";
-        empty.textContent = "Clear schedule for this day. Add a task above.";
+        empty.textContent = "No tasks scheduled for this day.";
         dayList.appendChild(empty);
       } else {
         for (const entry of dayEvents) {
           dayList.appendChild(buildAgendaItem(entry));
         }
       }
-
-      renderUnscheduledContainers(unscheduledTasks);
     }
 
-    function stepCalendarPeriod(delta) {
+    function stepCalendarMonth(delta) {
       const cal = state.calendar;
-      if (cal.viewMode === "DAY") {
-        selectCalendarDay(addDaysToKey(cal.selectedDateKey, delta));
-        return;
-      }
-      if (cal.viewMode === "WEEK") {
-        selectCalendarDay(addDaysToKey(cal.selectedDateKey, delta * 7));
-        return;
-      }
       const next = new Date(cal.cursorYear, cal.cursorMonth + delta, 1, 12, 0, 0, 0);
       cal.cursorYear = next.getFullYear();
       cal.cursorMonth = next.getMonth();
@@ -4654,24 +3923,8 @@
       state.calendar.selectedDateKey = toLocalDateKey(today);
       renderCalendarSection();
     });
-    $("calPrevBtn").addEventListener("click", () => stepCalendarPeriod(-1));
-    $("calNextBtn").addEventListener("click", () => stepCalendarPeriod(1));
-    $("calFiltersToggleBtn").addEventListener("click", () => {
-      state.calendar.filtersExpanded = !state.calendar.filtersExpanded;
-      renderCalendarSection();
-    });
-    $("calMiniPrevBtn").addEventListener("click", () => {
-      const next = new Date(state.calendar.cursorYear, state.calendar.cursorMonth - 1, 1, 12, 0, 0, 0);
-      state.calendar.cursorYear = next.getFullYear();
-      state.calendar.cursorMonth = next.getMonth();
-      renderCalendarSection();
-    });
-    $("calMiniNextBtn").addEventListener("click", () => {
-      const next = new Date(state.calendar.cursorYear, state.calendar.cursorMonth + 1, 1, 12, 0, 0, 0);
-      state.calendar.cursorYear = next.getFullYear();
-      state.calendar.cursorMonth = next.getMonth();
-      renderCalendarSection();
-    });
+    $("calPrevBtn").addEventListener("click", () => stepCalendarMonth(-1));
+    $("calNextBtn").addEventListener("click", () => stepCalendarMonth(1));
     $("calMonthSelect").addEventListener("change", (e) => {
       state.calendar.cursorMonth = Number(e.target.value);
       state.calendar.selectedDateKey = toLocalDateKey(new Date(state.calendar.cursorYear, state.calendar.cursorMonth, 1, 12, 0, 0, 0));
@@ -4682,52 +3935,22 @@
       state.calendar.selectedDateKey = toLocalDateKey(new Date(state.calendar.cursorYear, state.calendar.cursorMonth, 1, 12, 0, 0, 0));
       renderCalendarSection();
     });
-    $("calSearchInput").addEventListener("input", (e) => {
-      state.calendar.searchQuery = e.target.value;
-      renderCalendarSection();
-    });
-    $("calProjectFilter").addEventListener("change", (e) => {
-      state.calendar.projectId = e.target.value;
-      renderCalendarSection();
-    });
-    $("calShowDoneBtn").addEventListener("click", () => {
-      state.calendar.showCompleted = !state.calendar.showCompleted;
-      localStorage.setItem("tallygrid_cal_done", state.calendar.showCompleted ? "1" : "0");
-      renderCalendarSection();
-    });
-    $("calWeekStartBtn").addEventListener("click", () => {
-      state.calendar.weekStartsOn = state.calendar.weekStartsOn === 0 ? 1 : 0;
-      localStorage.setItem("tallygrid_week_start", String(state.calendar.weekStartsOn));
-      renderCalendarSection();
-    });
     $("calDayPrevBtn").addEventListener("click", () => selectCalendarDay(addDaysToKey(state.calendar.selectedDateKey, -1)));
     $("calDayNextBtn").addEventListener("click", () => selectCalendarDay(addDaysToKey(state.calendar.selectedDateKey, 1)));
     $("calOpenFullEditorBtn").addEventListener("click", () => {
-      const { hour, minute } = parseTimeInput(state.calendar.composerTime);
-      openTaskModal(null, fromLocalDateKey(state.calendar.selectedDateKey, hour, minute));
-    });
-    $("calComposerTimeInput").addEventListener("change", (e) => {
-      if (e.target.value) state.calendar.composerTime = e.target.value;
-      renderCalendarSection();
-    });
-    $("calToggleUnschedBtn").addEventListener("click", () => {
-      state.calendar.showUnscheduled = !state.calendar.showUnscheduled;
-      renderCalendarSection();
+      openTaskModal(null, fromLocalDateKey(state.calendar.selectedDateKey, 20, 0));
     });
 
     async function addCalendarDayTask() {
       const title = $("calDayQuickInput").value.trim();
       if (!title || !state.user) return;
       $("calDayQuickInput").value = "";
-      const { hour, minute } = parseTimeInput($("calComposerTimeInput").value || state.calendar.composerTime);
-      const dueAtMillis = fromLocalDateKey(state.calendar.selectedDateKey, hour, minute);
-      const priority = $("calComposerPriority").value || "MEDIUM";
-      const projectId = $("calComposerProject").value || state.calendar.projectId || null;
+      const dueAtMillis = fromLocalDateKey(state.calendar.selectedDateKey, 20, 0);
       try {
         await createTaskPayload({
           title,
-          priority,
-          projectId,
+          priority: "MEDIUM",
+          projectId: null,
           dueAtMillis
         });
       } catch (err) {
@@ -5308,8 +4531,7 @@
           if (!modalOpen) {
             e.preventDefault();
             if (state.activeTab === "CALENDAR") {
-              const { hour, minute } = parseTimeInput(state.calendar.composerTime);
-              openTaskModal(null, fromLocalDateKey(state.calendar.selectedDateKey, hour, minute));
+              openTaskModal(null, fromLocalDateKey(state.calendar.selectedDateKey, 20, 0));
             } else {
               openTaskModal(null);
             }
@@ -5320,10 +4542,10 @@
             $("calTodayBtn").click();
           } else if (e.key === "[") {
             e.preventDefault();
-            stepCalendarPeriod(-1);
+            stepCalendarMonth(-1);
           } else if (e.key === "]") {
             e.preventDefault();
-            stepCalendarPeriod(1);
+            stepCalendarMonth(1);
           }
         }
       }
