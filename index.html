@@ -298,6 +298,11 @@
       border-color: var(--primary);
     }
 
+    .avatar-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-container);
+    }
+
     .avatar-btn:active {
       transform: scale(0.96);
     }
@@ -1247,6 +1252,89 @@
       padding-top: 2px;
     }
 
+    /* Full-Page Settings View */
+    .settings-page {
+      max-width: 860px;
+      margin: 16px auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: fadeBackdrop 0.16s var(--ease-out);
+    }
+
+    .settings-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .settings-heading-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .settings-title {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 26px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .settings-subtitle {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .settings-profile-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: linear-gradient(135deg, rgba(46, 230, 166, 0.08), rgba(79, 139, 255, 0.05)), var(--surface);
+    }
+
+    .settings-identity {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      flex: 1 1 240px;
+    }
+
+    .settings-avatar-lg {
+      width: 58px;
+      height: 58px;
+      font-size: 22px;
+      border: 2px solid rgba(46, 230, 166, 0.35);
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .settings-section-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    @media (min-width: 720px) {
+      .settings-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
     .tab-label-short {
       display: none;
     }
@@ -1988,6 +2076,70 @@
         </div>
       </div>
     </section>
+
+    <!-- Full-Page Settings View -->
+    <section id="settingsView" class="settings-page hidden" aria-label="Account and Settings">
+      <div class="settings-topbar">
+        <div class="settings-heading-group">
+          <button id="closeAccountModalBtn" class="btn btn-outline" type="button" style="min-height:42px;padding:8px 14px;">
+            &larr; Back
+          </button>
+          <div style="min-width:0;">
+            <h1 class="settings-title">Account &amp; Settings</h1>
+            <p class="settings-subtitle">Profile overview, workspace stats, and security controls</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card settings-profile-card">
+        <div class="settings-identity">
+          <div id="modalAvatar" class="avatar-circle settings-avatar-lg">T</div>
+          <div style="min-width:0;">
+            <div id="modalUserName" style="font-weight:700;font-size:18px;color:#FFFFFF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Tallygrid Member</div>
+            <div id="modalUserEmail" style="font-size:13px;color:var(--text-muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
+          </div>
+        </div>
+        <button id="accountSignOutBtn" class="btn btn-danger" type="button">Sign Out</button>
+      </div>
+
+      <div class="stats-row" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+        <div class="stat-box"><div id="acctStatTasks" class="stat-val">0</div><div class="stat-lbl">Tasks</div></div>
+        <div class="stat-box"><div id="acctStatDone" class="stat-val">0</div><div class="stat-lbl">Completed</div></div>
+        <div class="stat-box"><div id="acctStatLists" class="stat-val">0</div><div class="stat-lbl">Lists</div></div>
+      </div>
+
+      <div class="settings-grid">
+        <div class="card settings-section-card">
+          <div>
+            <div class="sidebar-section-label">Security</div>
+            <div style="font-weight:700;font-size:16px;color:#FFFFFF;">Account 6-Digit PIN</div>
+            <div id="accountPinStatusText" style="font-size:13px;font-weight:600;color:var(--primary);margin-top:6px;"></div>
+            <div id="accountPinNoteText" style="font-size:13px;color:var(--text-muted);margin-top:6px;line-height:1.5;"></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button id="accountPinActionBtn" class="btn btn-primary" type="button" style="flex:1 1 150px;"></button>
+            <button id="accountLockNowBtn" class="btn btn-outline hidden" type="button">Lock Now</button>
+          </div>
+        </div>
+
+        <div class="card settings-section-card">
+          <div>
+            <div class="sidebar-section-label">Connected Devices</div>
+            <div style="font-weight:700;font-size:16px;color:#FFFFFF;">Android App Access</div>
+            <div style="font-size:13px;color:var(--text-muted);margin-top:6px;line-height:1.5;">
+              Control whether the Tallygrid Android app is allowed to sign in to this Google account.
+            </div>
+          </div>
+          <div class="switch-row">
+            <div style="min-width:0;padding-right:10px;">
+              <div style="font-weight:600;font-size:14px;">Allow Android sign-in</div>
+              <div id="accountAndroidSignInStatus" style="font-size:12px;color:var(--text-muted);margin-top:2px;">On · Android devices can sign in to this account</div>
+            </div>
+            <button id="accountAndroidSignInSwitch" class="toggle-switch on" type="button" role="switch" aria-checked="true" aria-label="Allow Android sign-in"></button>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- Task Editor Modal -->
@@ -2173,49 +2325,6 @@
     </div>
   </div>
 
-  <!-- Account Modal -->
-  <div id="accountModal" class="modal-backdrop hidden">
-    <div class="modal-panel" style="max-width:460px;">
-      <div class="modal-header">
-        <h3 class="modal-title">Account &amp; Security</h3>
-        <button id="closeAccountModalBtn" class="icon-btn" type="button">&times;</button>
-      </div>
-      <div style="display:flex;align-items:center;gap:12px;">
-        <div id="modalAvatar" class="avatar-circle" style="width:48px;height:48px;font-size:18px;">T</div>
-        <div style="min-width:0;">
-          <div id="modalUserName" style="font-weight:700;font-size:16px;">Tallygrid Member</div>
-          <div id="modalUserEmail" style="font-size:13px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;"></div>
-        </div>
-      </div>
-
-      <div class="stats-row" style="grid-template-columns:repeat(3,minmax(0,1fr));">
-        <div class="stat-box"><div id="acctStatTasks" class="stat-val">0</div><div class="stat-lbl">Tasks</div></div>
-        <div class="stat-box"><div id="acctStatDone" class="stat-val">0</div><div class="stat-lbl">Completed</div></div>
-        <div class="stat-box"><div id="acctStatLists" class="stat-val">0</div><div class="stat-lbl">Lists</div></div>
-      </div>
-
-      <div class="card" style="background:var(--surface-high);padding:14px;">
-        <div style="font-weight:700;font-size:14px;">Account 6-Digit PIN</div>
-        <div id="accountPinStatusText" style="font-size:12px;color:var(--primary);margin-top:4px;"></div>
-        <div id="accountPinNoteText" style="font-size:12px;color:var(--text-muted);margin-top:6px;line-height:1.45;"></div>
-        <div style="display:flex;gap:8px;margin-top:12px;">
-          <button id="accountPinActionBtn" class="btn btn-primary" type="button" style="flex:1;"></button>
-          <button id="accountLockNowBtn" class="btn btn-outline hidden" type="button">Lock Now</button>
-        </div>
-      </div>
-
-      <div class="switch-row">
-        <div style="min-width:0;padding-right:10px;">
-          <div style="font-weight:600;font-size:14px;">Allow Android sign-in</div>
-          <div id="accountAndroidSignInStatus" style="font-size:12px;color:var(--text-muted);margin-top:2px;">On · Android devices can sign in to this account</div>
-        </div>
-        <button id="accountAndroidSignInSwitch" class="toggle-switch on" type="button" role="switch" aria-checked="true" aria-label="Allow Android sign-in"></button>
-      </div>
-
-      <button id="accountSignOutBtn" class="btn btn-danger" type="button">Sign Out</button>
-    </div>
-  </div>
-
   <!-- Manage PIN Modal -->
   <div id="pinManageModal" class="modal-backdrop hidden">
     <div class="modal-panel" style="max-width:390px;text-align:center;align-items:center;">
@@ -2325,6 +2434,7 @@
       searchQuery: "",
       sortOption: "SMART",
       activeTab: "TASKS",
+      settingsOpen: false,
       editingTaskId: null,
       hiddenAtMs: 0,
       focusGoals: loadJson(FOCUS_GOALS_KEY, {}),
@@ -2590,9 +2700,12 @@
     function syncViewsOnly() {
       const signedIn = Boolean(state.user);
       const workspaceOpen = signedIn && state.pinResolved && (!state.pinConfig || state.unlocked);
+      const showSettings = workspaceOpen && state.settingsOpen;
+      const showWorkspace = workspaceOpen && !state.settingsOpen;
 
-      $("accountTriggerBtn").classList.toggle("hidden", !signedIn || (state.pinConfig && !state.unlocked));
-      $("topSearchToggleBtn").classList.toggle("hidden", !workspaceOpen || state.activeTab !== "TASKS");
+      $("accountTriggerBtn").classList.toggle("hidden", !workspaceOpen);
+      $("accountTriggerBtn").classList.toggle("active", showSettings);
+      $("topSearchToggleBtn").classList.toggle("hidden", !showWorkspace || state.activeTab !== "TASKS");
       $("topNotifyBtn").classList.toggle("hidden", !workspaceOpen);
       $("topNotifyBtn").classList.toggle("active", state.reminders.pushEnabled);
       $("topSearchToggleBtn").classList.toggle("active", state.searchVisible);
@@ -2600,7 +2713,8 @@
       $("authView").classList.toggle("hidden", signedIn);
       $("checkingPinView").classList.toggle("hidden", !(signedIn && !state.pinResolved));
       $("pinLockView").classList.toggle("hidden", !(signedIn && state.pinResolved && state.pinConfig && !state.unlocked));
-      $("workspaceView").classList.toggle("hidden", !workspaceOpen);
+      $("workspaceView").classList.toggle("hidden", !showWorkspace);
+      $("settingsView").classList.toggle("hidden", !showSettings);
 
       if (signedIn && state.user) {
         const displayName = state.user.displayName || "Tallygrid Member";
@@ -2624,8 +2738,11 @@
       if (!$("pinLockView").classList.contains("hidden")) {
         renderPinLockScreen();
       }
-      if (workspaceOpen) {
+      if (showWorkspace) {
         renderWorkspace();
+      }
+      if (showSettings) {
+        renderSettingsPage();
       }
     }
 
@@ -2683,6 +2800,7 @@
       state.pinResolved = false;
       state.pinConfig = null;
       state.unlocked = false;
+      state.settingsOpen = false;
       state.allowAndroidSignIn = true;
       state.accessToggleBusy = false;
       state.lockInput = "";
@@ -2732,9 +2850,10 @@
       } else {
         if (state.hiddenAtMs > 0 && Date.now() - state.hiddenAtMs > 5000 && state.pinConfig && state.unlocked) {
           state.unlocked = false;
+          state.settingsOpen = false;
           state.lockInput = "";
           $("pinLockError").textContent = "";
-          for (const id of ["taskModal", "projectModal", "accountModal", "notificationsModal", "pinManageModal"]) {
+          for (const id of ["taskModal", "projectModal", "notificationsModal", "pinManageModal"]) {
             $(id).classList.add("hidden");
           }
           syncListenersAndViews();
@@ -2783,7 +2902,7 @@
 
     $("pinLockSignOutBtn").addEventListener("click", doSignOut);
     $("accountSignOutBtn").addEventListener("click", () => {
-      $("accountModal").classList.add("hidden");
+      state.settingsOpen = false;
       doSignOut();
     });
 
@@ -3038,6 +3157,7 @@
 
       if (state.activeTab === "CALENDAR") renderCalendarSection();
       if (state.activeTab === "FOCUS") renderFocusSection();
+      if (state.settingsOpen) renderSettingsPage();
     }
 
     function buildTaskRow(task) {
@@ -4591,8 +4711,8 @@
       status.style.color = allowed ? "var(--text-muted)" : "var(--urgent)";
     }
 
-    // Account, Android Access & 6-Digit PIN Management Modal
-    $("accountTriggerBtn").addEventListener("click", () => {
+    // Account, Android Access & 6-Digit PIN Full-Page Settings View
+    function renderSettingsPage() {
       const active = Boolean(state.pinConfig);
       const total = state.tasks.length;
       const done = state.tasks.filter((t) => t.completed).length;
@@ -4609,7 +4729,23 @@
       $("accountPinActionBtn").textContent = active ? "Change PIN" : "Set 6-Digit PIN";
       $("accountLockNowBtn").classList.toggle("hidden", !active);
       renderAndroidSignInToggle();
-      $("accountModal").classList.remove("hidden");
+    }
+
+    function openSettingsPage() {
+      state.settingsOpen = true;
+      syncViewsOnly();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function closeSettingsPage() {
+      if (!state.settingsOpen) return;
+      state.settingsOpen = false;
+      syncViewsOnly();
+    }
+
+    $("accountTriggerBtn").addEventListener("click", () => {
+      if (state.settingsOpen) closeSettingsPage();
+      else openSettingsPage();
     });
 
     $("accountAndroidSignInSwitch").addEventListener("click", async () => {
@@ -4649,10 +4785,10 @@
       }
     });
 
-    $("closeAccountModalBtn").addEventListener("click", () => $("accountModal").classList.add("hidden"));
+    $("closeAccountModalBtn").addEventListener("click", closeSettingsPage);
 
     $("accountLockNowBtn").addEventListener("click", () => {
-      $("accountModal").classList.add("hidden");
+      state.settingsOpen = false;
       if (state.pinConfig) {
         state.unlocked = false;
         state.lockInput = "";
@@ -4662,7 +4798,6 @@
     });
 
     function openPinManage(mode) {
-      $("accountModal").classList.add("hidden");
       $("pinManageError").textContent = "";
       state.pinManage = { mode, step: 0, currentPin: "", newPin: "", digits: "", busy: false };
       renderPinManage();
@@ -4814,11 +4949,19 @@
       }
 
       if (e.key === "Escape") {
-        for (const modalId of ["taskModal", "projectModal", "accountModal", "notificationsModal"]) {
-          if (!$(modalId).classList.contains("hidden")) $(modalId).classList.add("hidden");
+        let closedModal = false;
+        for (const modalId of ["taskModal", "projectModal", "notificationsModal"]) {
+          if (!$(modalId).classList.contains("hidden")) {
+            $(modalId).classList.add("hidden");
+            closedModal = true;
+          }
         }
         if (manageOpen && !state.pinManage.busy) {
           $("pinManageModal").classList.add("hidden");
+          closedModal = true;
+        }
+        if (!closedModal && state.settingsOpen) {
+          closeSettingsPage();
         }
         return;
       }
@@ -4832,7 +4975,7 @@
           renderWorkspace();
           $("searchInput").focus();
         } else if (e.key.toLowerCase() === "n" && (state.activeTab === "TASKS" || state.activeTab === "CALENDAR")) {
-          const modalOpen = ["taskModal", "projectModal", "accountModal", "notificationsModal", "pinManageModal"]
+          const modalOpen = ["taskModal", "projectModal", "notificationsModal", "pinManageModal"]
             .some((id) => !$(id).classList.contains("hidden"));
           if (!modalOpen) {
             e.preventDefault();
@@ -4857,7 +5000,7 @@
       }
     });
 
-    for (const modalId of ["taskModal", "projectModal", "accountModal", "notificationsModal"]) {
+    for (const modalId of ["taskModal", "projectModal", "notificationsModal"]) {
       $(modalId).addEventListener("click", (e) => {
         if (e.target === $(modalId)) $(modalId).classList.add("hidden");
       });
