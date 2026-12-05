@@ -39,7 +39,6 @@
 
     html {
       font-size: 16px;
-      scroll-behavior: smooth;
     }
 
     html, body {
@@ -47,8 +46,6 @@
       padding: 0;
       min-height: 100%;
       min-height: 100dvh;
-      overflow-x: hidden;
-      overscroll-behavior-y: contain;
       background:
         radial-gradient(circle at top right, rgba(46, 230, 166, 0.08), transparent 36%),
         radial-gradient(circle at bottom left, rgba(79, 139, 255, 0.08), transparent 40%),
@@ -89,7 +86,8 @@
       width: 100%;
       max-width: 1280px;
       margin: 0 auto;
-      padding: clamp(10px, 2vw, 24px) clamp(12px, 3vw, 32px) calc(64px + env(safe-area-inset-bottom));
+      overflow-x: clip;
+      padding: clamp(8px, 1.6vw, 20px) clamp(12px, 3vw, 32px) calc(48px + env(safe-area-inset-bottom));
       padding-left: max(clamp(12px, 3vw, 32px), env(safe-area-inset-left));
       padding-right: max(clamp(12px, 3vw, 32px), env(safe-area-inset-right));
     }
@@ -410,51 +408,71 @@
 
     /* PIN Lock Screen */
     .pin-screen {
-      max-width: 440px;
-      margin: clamp(20px, 5vh, 48px) auto 0;
+      max-width: 420px;
+      margin: clamp(8px, 2dvh, 24px) auto 0;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
-      padding: clamp(22px, 4vw, 32px) 22px;
+      gap: clamp(8px, 1.3dvh, 12px);
+      padding: clamp(16px, 2.2dvh, 24px) clamp(16px, 3vw, 24px);
+    }
+
+    .pin-identity-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      max-width: 100%;
     }
 
     .pin-lock-icon {
-      width: 60px;
-      height: 60px;
+      width: 40px;
+      height: 40px;
       border-radius: 999px;
       background: var(--primary-container);
       border: 1px solid rgba(46, 230, 166, 0.45);
       display: grid;
       place-items: center;
-      font-size: 24px;
+      font-size: 18px;
       color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    #pinLockUserEmail {
+      min-height: 30px;
+      padding: 4px 11px;
+      font-size: 12px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .pin-title {
       margin: 0;
-      font-size: clamp(22px, 3vw, 26px);
+      font-size: clamp(19px, 2.6vw, 23px);
+      line-height: 1.2;
       font-weight: 700;
       color: #FFFFFF;
     }
 
     .pin-subtitle {
       margin: 0;
-      font-size: 14px;
+      font-size: 13px;
       color: var(--text-muted);
-      line-height: 1.45;
+      line-height: 1.35;
     }
 
     .pin-dots {
       display: flex;
-      gap: 14px;
-      margin: 6px 0;
+      gap: 12px;
+      margin: 2px 0;
     }
 
     .pin-dot {
-      width: 16px;
-      height: 16px;
+      width: 14px;
+      height: 14px;
       border-radius: 999px;
       background: var(--surface-highest);
       border: 1.5px solid var(--outline);
@@ -464,7 +482,7 @@
     .pin-dot.filled {
       background: var(--primary);
       border-color: var(--primary);
-      transform: scale(1.1);
+      transform: scale(1.12);
     }
 
     .pin-dot.error {
@@ -473,26 +491,26 @@
     }
 
     .pin-error-text {
-      min-height: 20px;
-      font-size: 13px;
+      min-height: 16px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--urgent);
     }
 
     .keypad {
       display: grid;
-      grid-template-columns: repeat(3, clamp(56px, 16vw, 74px));
-      gap: clamp(10px, 3vw, 16px);
+      grid-template-columns: repeat(3, clamp(48px, min(14vw, 7.6dvh), 64px));
+      gap: clamp(8px, 1.3dvh, 12px);
       justify-content: center;
     }
 
     .key-btn {
-      width: clamp(56px, 16vw, 74px);
-      height: clamp(56px, 16vw, 74px);
+      width: clamp(48px, min(14vw, 7.6dvh), 64px);
+      height: clamp(48px, min(14vw, 7.6dvh), 64px);
       border-radius: 999px;
       background: var(--surface-high);
       border: 1px solid var(--outline);
-      font-size: clamp(19px, 4vw, 23px);
+      font-size: clamp(18px, 2.8vw, 21px);
       font-weight: 600;
       color: #FFFFFF;
       display: grid;
@@ -512,8 +530,14 @@
 
     .key-btn.secondary {
       background: var(--surface);
-      font-size: 13px;
+      font-size: 12px;
       color: var(--text-muted);
+    }
+
+    #pinLockSignOutBtn {
+      min-height: 38px;
+      padding: 6px 18px;
+      font-size: 12px;
     }
 
     /* Main Workspace */
@@ -995,6 +1019,8 @@
       max-width: 540px;
       max-height: 90dvh;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       background: var(--surface);
       border: 1px solid var(--outline);
       border-radius: 22px;
@@ -1003,6 +1029,16 @@
       flex-direction: column;
       gap: 14px;
       animation: popPanel 0.18s var(--ease-out);
+    }
+
+    #pinManageModal .modal-panel {
+      gap: 10px;
+      padding: 16px 18px;
+    }
+
+    #pinManageBanner {
+      padding: 8px 12px;
+      font-size: 12px;
     }
 
     @keyframes fadeBackdrop {
@@ -1228,10 +1264,12 @@
 
     <!-- PIN Lock Screen -->
     <section id="pinLockView" class="card pin-screen hidden">
-      <div class="pin-lock-icon">&#128274;</div>
-      <div id="pinLockUserEmail" class="pill"></div>
+      <div class="pin-identity-row">
+        <div class="pin-lock-icon">&#128274;</div>
+        <div id="pinLockUserEmail" class="pill"></div>
+      </div>
       <h2 class="pin-title">Enter 6-Digit PIN</h2>
-      <p class="pin-subtitle">Verify the PIN bound to your Google account to access your tasks.</p>
+      <p class="pin-subtitle">Verify the PIN bound to your Google account to unlock.</p>
       <div id="pinLockDots" class="pin-dots"></div>
       <div id="pinLockError" class="pin-error-text"></div>
       <div id="pinLockKeypad" class="keypad"></div>
