@@ -1048,6 +1048,107 @@
       background: var(--primary);
     }
 
+    .toggle-switch:disabled,
+    .toggle-switch.disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* 2FA / TOTP Lock & QR Setup */
+    .totp-countdown-wrap {
+      width: 100%;
+      max-width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin: 2px auto 0;
+    }
+
+    .totp-countdown-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .totp-countdown-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--surface-highest);
+      overflow: hidden;
+    }
+
+    .totp-countdown-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      transform-origin: left center;
+      transition: transform 0.25s linear, background-color 0.2s ease;
+    }
+
+    .totp-countdown-fill.expiring {
+      background: linear-gradient(90deg, var(--medium), var(--urgent));
+    }
+
+    .totp-qr-frame {
+      background: #FFFFFF;
+      padding: 14px;
+      border-radius: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      border: 2px solid rgba(46, 230, 166, 0.35);
+    }
+
+    .totp-qr-frame svg {
+      display: block;
+      width: 184px;
+      height: 184px;
+      shape-rendering: crispEdges;
+    }
+
+    .totp-secret-box {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--surface-high);
+      border: 1px solid var(--outline-subtle);
+      text-align: left;
+    }
+
+    .totp-secret-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #FFFFFF;
+      word-break: break-all;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .totp-code-input {
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.28em;
+      padding-left: 0.28em;
+      min-height: 52px;
+      max-width: 240px;
+      margin: 0 auto;
+      font-variant-numeric: tabular-nums;
+    }
+
     /* Modals */
     .modal-backdrop {
       position: fixed;
@@ -1867,12 +1968,12 @@
           <span class="pill active">Real-time Cloud Sync</span>
           <span class="pill">Subtasks &amp; Recurrence</span>
           <span class="pill">Focus Stopwatch</span>
-          <span class="pill">6-Digit Account PIN</span>
+          <span class="pill">PIN &amp; 2FA Lock</span>
         </div>
         <h1 class="auth-headline">Master your momentum in Tallygrid.</h1>
         <p class="auth-desc">
           Sign in with your Google account to manage cloud-synced tasks, custom lists,
-          subtasks, recurring schedules, reminders, focus sessions, and your 6-digit account PIN across phones, tablets, laptops, and TVs.
+          subtasks, recurring schedules, reminders, focus sessions, and your 6-digit account PIN or 2FA lock across phones, tablets, laptops, and TVs.
         </p>
         <button id="googleSignInBtn" class="btn btn-primary" type="button" style="width:100%;min-height:48px;">
           Sign in with Google
@@ -1890,14 +1991,23 @@
       <p class="pin-subtitle">Verifying your Tallygrid cloud security settings.</p>
     </section>
 
-    <!-- PIN Lock Screen -->
+    <!-- PIN / 2FA Lock Screen -->
     <section id="pinLockView" class="card pin-screen hidden">
       <div class="pin-identity-row">
         <div class="pin-lock-icon">&#128274;</div>
         <div id="pinLockUserEmail" class="pill"></div>
       </div>
-      <h2 class="pin-title">Enter 6-Digit PIN</h2>
-      <p class="pin-subtitle">Verify the PIN bound to your Google account to unlock.</p>
+      <h2 id="pinLockTitle" class="pin-title">Enter 6-Digit PIN</h2>
+      <p id="pinLockSubtitle" class="pin-subtitle">Verify the PIN bound to your Google account to unlock.</p>
+      <div id="totpLockTimerWrap" class="totp-countdown-wrap hidden">
+        <div class="totp-countdown-meta">
+          <span>30s Authenticator Code</span>
+          <span id="totpLockTimerText">30s</span>
+        </div>
+        <div class="totp-countdown-track">
+          <div id="totpLockTimerFill" class="totp-countdown-fill"></div>
+        </div>
+      </div>
       <div id="pinLockDots" class="pin-dots"></div>
       <div id="pinLockError" class="pin-error-text"></div>
       <div id="pinLockKeypad" class="keypad"></div>
@@ -2127,12 +2237,13 @@
         <div class="card settings-section-card">
           <div>
             <div class="sidebar-section-label">Security</div>
-            <div style="font-weight:700;font-size:16px;color:#FFFFFF;">Account 6-Digit PIN</div>
+            <div id="accountSecurityHeading" style="font-weight:700;font-size:16px;color:#FFFFFF;">Account Lock (PIN / 2FA)</div>
             <div id="accountPinStatusText" style="font-size:13px;font-weight:600;color:var(--primary);margin-top:6px;"></div>
             <div id="accountPinNoteText" style="font-size:13px;color:var(--text-muted);margin-top:6px;line-height:1.5;"></div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button id="accountPinActionBtn" class="btn btn-primary" type="button" style="flex:1 1 150px;"></button>
+            <button id="accountPinActionBtn" class="btn btn-primary" type="button" style="flex:1 1 140px;"></button>
+            <button id="accountTotpActionBtn" class="btn btn-outline" type="button" style="flex:1 1 140px;">Set Up 2FA (30s)</button>
             <button id="accountLockNowBtn" class="btn btn-outline hidden" type="button">Lock Now</button>
           </div>
         </div>
@@ -2142,7 +2253,7 @@
             <div class="sidebar-section-label">Connected Devices</div>
             <div style="font-weight:700;font-size:16px;color:#FFFFFF;">Android App Access</div>
             <div style="font-size:13px;color:var(--text-muted);margin-top:6px;line-height:1.5;">
-              Control whether the Tallygrid Android app is allowed to sign in to this Google account.
+              Control whether the Tallygrid Android app is allowed to sign in to this Google account. Automatically disabled while 2FA (30s code) is active.
             </div>
           </div>
           <div class="switch-row">
@@ -2160,7 +2271,7 @@
           <div class="sidebar-section-label" style="color:var(--urgent);">Danger Zone</div>
           <div style="font-weight:700;font-size:16px;color:#FFFFFF;">Delete All Data</div>
           <div style="font-size:13px;color:var(--text-muted);margin-top:6px;line-height:1.5;">
-            Permanently erase all synced tasks, custom lists, focus history, and local browser preferences. Your Google account and enabled security PIN remain unchanged.
+            Permanently erase all synced tasks, custom lists, focus history, and local browser preferences. Your Google account and security lock remain unchanged.
           </div>
         </div>
         <button id="deleteAllDataBtn" class="btn btn-danger" type="button">Delete All Data</button>
@@ -2359,12 +2470,85 @@
         <button id="closePinManageBtn" class="icon-btn" type="button">&times;</button>
       </div>
       <div id="pinManageBanner" class="notice-banner" style="width:100%;margin-top:0;">
-        Once enabled, this 6-digit PIN cannot be disabled—only changed.
+        Once enabled, account lock cannot be removed—you can switch between a 6-digit PIN and 30s 2FA anytime.
+      </div>
+      <div id="pinManageTotpTimerWrap" class="totp-countdown-wrap hidden">
+        <div class="totp-countdown-meta">
+          <span>30s Authenticator Code</span>
+          <span id="pinManageTotpTimerText">30s</span>
+        </div>
+        <div class="totp-countdown-track">
+          <div id="pinManageTotpTimerFill" class="totp-countdown-fill"></div>
+        </div>
       </div>
       <div id="pinManageStepLabel" style="font-size:14px;font-weight:600;color:#FFFFFF;"></div>
       <div id="pinManageDots" class="pin-dots"></div>
       <div id="pinManageError" class="pin-error-text"></div>
       <div id="pinManageKeypad" class="keypad"></div>
+    </div>
+  </div>
+
+  <!-- 2FA (30s TOTP) Setup Modal -->
+  <div id="totpSetupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="totpSetupTitle">
+    <div class="modal-panel" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 id="totpSetupTitle" class="modal-title">Set Up 2FA (30s Code)</h3>
+        <button id="closeTotpSetupBtn" class="icon-btn" type="button" aria-label="Close 2FA setup">&times;</button>
+      </div>
+
+      <div id="totpSetupNotice" class="notice-banner" style="margin-top:0;">
+        While 2FA is active, Android app sign-in is automatically disabled. Switching back to the 6-digit PIN re-enables Android sign-in.
+      </div>
+
+      <!-- Optional PIN Verification Gate when switching from existing 6-digit PIN -->
+      <div id="totpVerifyPinStep" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;">
+        <div style="font-size:14px;font-weight:600;color:#FFFFFF;">Verify your current 6-digit PIN to switch to 2FA</div>
+        <div id="totpPinDots" class="pin-dots"></div>
+        <div id="totpPinError" class="pin-error-text"></div>
+        <div id="totpPinKeypad" class="keypad"></div>
+      </div>
+
+      <!-- QR Code + Live 6-Digit Verification Step -->
+      <div id="totpQrStep" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;">
+        <div style="font-size:13px;font-weight:600;color:#FFFFFF;">
+          1. Scan this QR code in Google Authenticator, Authy, 1Password, or Apple Passwords
+        </div>
+        <div id="totpQrBox" class="totp-qr-frame" aria-label="2FA authenticator QR code"></div>
+        <div style="width:100%;">
+          <div class="field-label" style="text-align:left;">Or enter setup key manually (SHA-1 · 30s · 6 digits)</div>
+          <div class="totp-secret-box">
+            <span id="totpSecretDisplay" class="totp-secret-code"></span>
+            <button id="copyTotpSecretBtn" class="pill compact" type="button">Copy</button>
+            <button id="regenTotpSecretBtn" class="pill compact" type="button" title="Generate new secret">New</button>
+          </div>
+        </div>
+        <div class="totp-countdown-wrap">
+          <div class="totp-countdown-meta">
+            <span>Current 30s window</span>
+            <span id="totpSetupTimerText">30s</span>
+          </div>
+          <div class="totp-countdown-track">
+            <div id="totpSetupTimerFill" class="totp-countdown-fill"></div>
+          </div>
+        </div>
+        <div style="width:100%;display:flex;flex-direction:column;gap:6px;">
+          <label class="field-label" for="totpVerifyInput" style="text-align:center;margin-bottom:0;">
+            2. Enter the 6-digit code from your authenticator app
+          </label>
+          <input
+            id="totpVerifyInput"
+            class="input totp-code-input"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            autocomplete="one-time-code"
+            placeholder="000000"
+          />
+          <div id="totpSetupError" class="pin-error-text"></div>
+        </div>
+        <button id="confirmTotpSetupBtn" class="btn btn-primary" type="button" style="width:100%;">Verify &amp; Enable 2FA</button>
+      </div>
     </div>
   </div>
 
@@ -2463,10 +2647,13 @@
       user: null,
       pinResolved: false,
       pinConfig: null,
+      totpResolved: false,
+      totpConfig: null,
       unlocked: false,
       failedAttempts: 0,
       lockoutUntil: 0,
       lockoutTimerId: null,
+      totpTickTimerId: null,
       lockVerifyBusy: false,
       lockInput: "",
       rafPending: false,
@@ -2518,10 +2705,12 @@
         timerId: null
       },
       allowAndroidSignIn: true,
+      accessDocLoaded: false,
       accessToggleBusy: false,
       deleteAllBusy: false,
       unsubAccess: null,
       unsubPin: null,
+      unsubTotp: null,
       unsubTasks: null,
       unsubProjects: null,
       pinManage: {
@@ -2530,6 +2719,12 @@
         currentPin: "",
         newPin: "",
         digits: "",
+        busy: false
+      },
+      totpSetup: {
+        pendingSecret: "",
+        step: "QR",
+        pinDigits: "",
         busy: false
       }
     };
@@ -2617,6 +2812,24 @@
       };
     }
 
+    function isSecurityResolved() {
+      return state.pinResolved && state.totpResolved;
+    }
+
+    function isTotpActive() {
+      return Boolean(state.totpConfig && state.totpConfig.enabled === true);
+    }
+
+    function activeLockMode() {
+      if (isTotpActive()) return "TOTP";
+      if (state.pinConfig) return "PIN";
+      return "NONE";
+    }
+
+    function hasActiveLock() {
+      return activeLockMode() !== "NONE";
+    }
+
     async function verifyPin(pin, config) {
       if (!/^\d{6}$/.test(pin) || !config || !config.pinHash || !config.salt) return false;
       const iter = Number(config.iterations || 120000);
@@ -2628,6 +2841,505 @@
         return constantTimeEquals(actual, expected);
       } catch {
         return false;
+      }
+    }
+
+    // RFC 6238 WebCrypto HMAC-SHA1 TOTP (6 digits, 30s period)
+    const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+    function generateTotpSecret(byteLength = 20) {
+      const randomBytes = new Uint8Array(byteLength);
+      crypto.getRandomValues(randomBytes);
+      let bits = 0;
+      let value = 0;
+      let out = "";
+      for (let i = 0; i < randomBytes.length; i++) {
+        value = (value << 8) | randomBytes[i];
+        bits += 8;
+        while (bits >= 5) {
+          out += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+          bits -= 5;
+        }
+      }
+      if (bits > 0) out += BASE32_ALPHABET[(value << (5 - bits)) & 31];
+      return out;
+    }
+
+    function formatTotpSecret(secret) {
+      return String(secret || "").replace(/[^A-Z2-7]/gi, "").toUpperCase().replace(/(.{4})/g, "$1 ").trim();
+    }
+
+    function base32Decode(str) {
+      const clean = String(str || "").toUpperCase().replace(/[\s=]+/g, "");
+      let bits = 0;
+      let value = 0;
+      const out = [];
+      for (let i = 0; i < clean.length; i++) {
+        const idx = BASE32_ALPHABET.indexOf(clean[i]);
+        if (idx === -1) throw new Error("Invalid Base32 secret");
+        value = (value << 5) | idx;
+        bits += 5;
+        if (bits >= 8) {
+          out.push((value >>> (bits - 8)) & 0xff);
+          bits -= 8;
+        }
+      }
+      return new Uint8Array(out);
+    }
+
+    async function computeTotpAt(secretBase32, counter, digits = 6) {
+      const keyBytes = base32Decode(secretBase32);
+      const hmacKey = await crypto.subtle.importKey(
+        "raw",
+        keyBytes,
+        { name: "HMAC", hash: "SHA-1" },
+        false,
+        ["sign"]
+      );
+      const counterBytes = new Uint8Array(8);
+      let c = BigInt(counter);
+      for (let i = 7; i >= 0; i--) {
+        counterBytes[i] = Number(c & 0xffn);
+        c >>= 8n;
+      }
+      const sig = new Uint8Array(await crypto.subtle.sign("HMAC", hmacKey, counterBytes));
+      const offset = sig[sig.length - 1] & 0x0f;
+      const binCode =
+        ((sig[offset] & 0x7f) << 24) |
+        ((sig[offset + 1] & 0xff) << 16) |
+        ((sig[offset + 2] & 0xff) << 8) |
+        (sig[offset + 3] & 0xff);
+      const mod = Math.pow(10, digits);
+      return String(binCode % mod).padStart(digits, "0");
+    }
+
+    async function verifyTotpCode(rawCode, configOrSecret, nowMs = Date.now()) {
+      const code = String(rawCode || "").replace(/\s+/g, "");
+      if (!/^\d{6}$/.test(code)) return false;
+      const secret = typeof configOrSecret === "string" ? configOrSecret : configOrSecret?.secret;
+      const period = Number(typeof configOrSecret === "string" ? 30 : (configOrSecret?.period || 30));
+      const digits = Number(typeof configOrSecret === "string" ? 6 : (configOrSecret?.digits || 6));
+      if (!secret || period !== 30 || digits !== 6) return false;
+
+      const currentStep = Math.floor(nowMs / 1000 / period);
+      const codeBytes = new TextEncoder().encode(code);
+      let matched = false;
+      try {
+        for (const offset of [-1, 0, 1]) {
+          const expected = await computeTotpAt(secret, currentStep + offset, digits);
+          const expectedBytes = new TextEncoder().encode(expected);
+          if (constantTimeEquals(codeBytes, expectedBytes)) matched = true;
+        }
+      } catch {
+        return false;
+      }
+      return matched;
+    }
+
+    function buildTotpOtpAuthUri(secret, email) {
+      const label = "Tallygrid:" + encodeURIComponent(email || "account");
+      return "otpauth://totp/" + label + "?secret=" + encodeURIComponent(secret) + "&issuer=Tallygrid&algorithm=SHA1&digits=6&period=30";
+    }
+
+    // Pure-JS ISO/IEC 18004 Byte-Mode QR Code Generator (ECC Level M, Versions 1..12)
+    // Generated 100% locally in-browser so 2FA secrets never touch any external network endpoint.
+    const QR_GF_EXP = new Uint8Array(512);
+    const QR_GF_LOG = new Uint8Array(256);
+    (() => {
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        QR_GF_EXP[i] = x;
+        QR_GF_EXP[i + 255] = x;
+        QR_GF_LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+    })();
+
+    function qrGfMul(a, b) {
+      if (a === 0 || b === 0) return 0;
+      return QR_GF_EXP[QR_GF_LOG[a] + QR_GF_LOG[b]];
+    }
+
+    function qrRsGenPoly(ecLen) {
+      let poly = [1];
+      for (let i = 0; i < ecLen; i++) {
+        const next = new Array(poly.length + 1).fill(0);
+        const factor = QR_GF_EXP[i];
+        for (let j = 0; j < poly.length; j++) {
+          next[j] ^= poly[j];
+          next[j + 1] ^= qrGfMul(poly[j], factor);
+        }
+        poly = next;
+      }
+      return poly;
+    }
+
+    function qrRsEncode(data, ecLen) {
+      const gen = qrRsGenPoly(ecLen);
+      const rem = new Uint8Array(ecLen);
+      for (let i = 0; i < data.length; i++) {
+        const factor = data[i] ^ rem[0];
+        for (let j = 0; j < ecLen - 1; j++) {
+          rem[j] = rem[j + 1] ^ qrGfMul(gen[j + 1], factor);
+        }
+        rem[ecLen - 1] = qrGfMul(gen[ecLen], factor);
+      }
+      return rem;
+    }
+
+    // [version, ecPerBlock, [[groupCount, dataCodewordsPerBlock], ...], alignmentCoords] for ECC Level M
+    const QR_M_SPECS = [
+      null,
+      [1, 10, [[1, 16]], []],
+      [2, 16, [[1, 28]], [6, 18]],
+      [3, 26, [[1, 44]], [6, 22]],
+      [4, 18, [[2, 32]], [6, 26]],
+      [5, 24, [[2, 43]], [6, 30]],
+      [6, 16, [[4, 27]], [6, 34]],
+      [7, 18, [[4, 31]], [6, 22, 38]],
+      [8, 22, [[2, 38], [2, 39]], [6, 24, 42]],
+      [9, 22, [[3, 36], [2, 37]], [6, 26, 46]],
+      [10, 26, [[4, 43], [1, 44]], [6, 28, 50]],
+      [11, 30, [[1, 50], [4, 51]], [6, 30, 54]],
+      [12, 22, [[6, 36], [2, 37]], [6, 32, 58]]
+    ];
+
+    function qrBchCode(value, poly, dataBits) {
+      let rem = value << (poly.toString(2).length - 1);
+      const polyDeg = poly.toString(2).length - 1;
+      for (let i = dataBits + polyDeg - 1; i >= polyDeg; i--) {
+        if ((rem >>> i) & 1) rem ^= poly << (i - polyDeg);
+      }
+      return (value << polyDeg) | rem;
+    }
+
+    function createQrMatrix(text) {
+      const payload = new TextEncoder().encode(String(text || ""));
+      let spec = null;
+      let totalDataCw = 0;
+      for (let v = 1; v < QR_M_SPECS.length; v++) {
+        const cand = QR_M_SPECS[v];
+        const dcw = cand[2].reduce((sum, [cnt, size]) => sum + cnt * size, 0);
+        const headerBits = v >= 10 ? 20 : 12;
+        const capBytes = Math.floor((dcw * 8 - headerBits) / 8);
+        if (payload.length <= capBytes) {
+          spec = cand;
+          totalDataCw = dcw;
+          break;
+        }
+      }
+      if (!spec) throw new Error("QR payload exceeds supported version capacity");
+
+      const [version, ecPerBlock, blockGroups, alignCoords] = spec;
+      const size = version * 4 + 17;
+
+      // Build byte-mode bitstream
+      const bitBuf = [];
+      const pushBits = (val, len) => {
+        for (let i = len - 1; i >= 0; i--) bitBuf.push((val >>> i) & 1);
+      };
+      pushBits(0b0100, 4);
+      pushBits(payload.length, version >= 10 ? 16 : 8);
+      for (let i = 0; i < payload.length; i++) pushBits(payload[i], 8);
+      const totalDataBits = totalDataCw * 8;
+      const termLen = Math.min(4, totalDataBits - bitBuf.length);
+      pushBits(0, termLen);
+      while (bitBuf.length % 8 !== 0) bitBuf.push(0);
+      const dataCw = [];
+      for (let i = 0; i < bitBuf.length; i += 8) {
+        let b = 0;
+        for (let j = 0; j < 8; j++) b = (b << 1) | bitBuf[i + j];
+        dataCw.push(b);
+      }
+      let padToggle = 0;
+      while (dataCw.length < totalDataCw) {
+        dataCw.push(padToggle === 0 ? 0xec : 0x11);
+        padToggle ^= 1;
+      }
+
+      // Split into blocks + compute Reed-Solomon EC + interleave
+      const dataBlocks = [];
+      const ecBlocks = [];
+      let cursor = 0;
+      for (const [count, blockLen] of blockGroups) {
+        for (let b = 0; b < count; b++) {
+          const blk = dataCw.slice(cursor, cursor + blockLen);
+          cursor += blockLen;
+          dataBlocks.push(blk);
+          ecBlocks.push(qrRsEncode(blk, ecPerBlock));
+        }
+      }
+      const codewords = [];
+      const maxDataLen = Math.max(...dataBlocks.map((b) => b.length));
+      for (let i = 0; i < maxDataLen; i++) {
+        for (const blk of dataBlocks) if (i < blk.length) codewords.push(blk[i]);
+      }
+      for (let i = 0; i < ecPerBlock; i++) {
+        for (const ec of ecBlocks) codewords.push(ec[i]);
+      }
+
+      // Initialize function module matrix
+      const modules = Array.from({ length: size }, () => new Uint8Array(size));
+      const isFn = Array.from({ length: size }, () => new Uint8Array(size));
+      const setFn = (r, c, dark) => {
+        if (r >= 0 && r < size && c >= 0 && c < size) {
+          modules[r][c] = dark ? 1 : 0;
+          isFn[r][c] = 1;
+        }
+      };
+
+      const placeFinder = (top, left) => {
+        for (let dr = -1; dr <= 7; dr++) {
+          for (let dc = -1; dc <= 7; dc++) {
+            const r = top + dr;
+            const c = left + dc;
+            if (r < 0 || r >= size || c < 0 || c >= size) continue;
+            const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+            const onOuterBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+            const inCenter = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+            setFn(r, c, inOuter && (onOuterBorder || inCenter));
+          }
+        }
+      };
+      placeFinder(0, 0);
+      placeFinder(0, size - 7);
+      placeFinder(size - 7, 0);
+
+      // Alignment patterns
+      for (const ar of alignCoords) {
+        for (const ac of alignCoords) {
+          if (isFn[ar][ac]) continue;
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              setFn(ar + dr, ac + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+            }
+          }
+        }
+      }
+
+      // Timing patterns
+      for (let i = 8; i < size - 8; i++) {
+        if (!isFn[6][i]) setFn(6, i, i % 2 === 0);
+        if (!isFn[i][6]) setFn(i, 6, i % 2 === 0);
+      }
+
+      // Reserve format info + dark module
+      for (let i = 0; i <= 8; i++) {
+        if (i !== 6) {
+          setFn(8, i, false);
+          setFn(i, 8, false);
+        }
+      }
+      for (let i = 0; i < 8; i++) {
+        setFn(8, size - 1 - i, false);
+        if (i < 7) setFn(size - 1 - i, 8, false);
+      }
+      setFn(size - 8, 8, true);
+
+      // Version info (v7+)
+      if (version >= 7) {
+        const verBits = qrBchCode(version, 0x1f25, 6);
+        for (let i = 0; i < 18; i++) {
+          const dark = Boolean((verBits >>> i) & 1);
+          const a = size - 11 + (i % 3);
+          const b = Math.floor(i / 3);
+          setFn(a, b, dark);
+          setFn(b, a, dark);
+        }
+      }
+
+      // Place interleaved codewords into remaining modules
+      const fullBits = [];
+      for (const cw of codewords) {
+        for (let b = 7; b >= 0; b--) fullBits.push((cw >>> b) & 1);
+      }
+      let bitIdx = 0;
+      for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        const upward = (((size - 1 - right) >> 1) % 2) === 0;
+        for (let step = 0; step < size; step++) {
+          const r = upward ? size - 1 - step : step;
+          for (let dx = 0; dx < 2; dx++) {
+            const c = right - dx;
+            if (!isFn[r][c]) {
+              modules[r][c] = bitIdx < fullBits.length ? fullBits[bitIdx++] : 0;
+            }
+          }
+        }
+      }
+
+      const maskCond = (mask, r, c) => {
+        switch (mask) {
+          case 0: return (r + c) % 2 === 0;
+          case 1: return r % 2 === 0;
+          case 2: return c % 3 === 0;
+          case 3: return (r + c) % 3 === 0;
+          case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+          case 5: return ((r * c) % 2 + (r * c) % 3) === 0;
+          case 6: return (((r * c) % 2 + (r * c) % 3) % 2) === 0;
+          default: return (((r + c) % 2 + (r * c) % 3) % 2) === 0;
+        }
+      };
+
+      const applyFormat = (grid, mask) => {
+        // ECC Level M => 0b00; grid is [row][col]
+        const fmt = qrBchCode((0b00 << 3) | mask, 0x537, 5) ^ 0x5412;
+        for (let i = 0; i <= 5; i++) grid[i][8] = (fmt >>> i) & 1;
+        grid[7][8] = (fmt >>> 6) & 1;
+        grid[8][8] = (fmt >>> 7) & 1;
+        grid[8][7] = (fmt >>> 8) & 1;
+        for (let i = 9; i < 15; i++) grid[8][14 - i] = (fmt >>> i) & 1;
+        for (let i = 0; i < 8; i++) grid[8][size - 1 - i] = (fmt >>> i) & 1;
+        for (let i = 8; i < 15; i++) grid[size - 15 + i][8] = (fmt >>> i) & 1;
+        grid[size - 8][8] = 1;
+      };
+
+      const calcPenalty = (grid) => {
+        let penalty = 0;
+        // N1: runs of 5+ same color in rows and columns
+        for (let r = 0; r < size; r++) {
+          let run = 1;
+          for (let c = 1; c < size; c++) {
+            if (grid[r][c] === grid[r][c - 1]) {
+              run++;
+              if (run === 5) penalty += 3;
+              else if (run > 5) penalty += 1;
+            } else {
+              run = 1;
+            }
+          }
+        }
+        for (let c = 0; c < size; c++) {
+          let run = 1;
+          for (let r = 1; r < size; r++) {
+            if (grid[r][c] === grid[r - 1][c]) {
+              run++;
+              if (run === 5) penalty += 3;
+              else if (run > 5) penalty += 1;
+            } else {
+              run = 1;
+            }
+          }
+        }
+        // N2: 2x2 blocks
+        for (let r = 0; r < size - 1; r++) {
+          for (let c = 0; c < size - 1; c++) {
+            const sum = grid[r][c] + grid[r][c + 1] + grid[r + 1][c] + grid[r + 1][c + 1];
+            if (sum === 0 || sum === 4) penalty += 3;
+          }
+        }
+        // N3: finder-like 1:1:3:1:1 patterns with 4 light modules on either side
+        const patA = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0];
+        const patB = [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1];
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c <= size - 11; c++) {
+            let matchRowA = true, matchRowB = true, matchColA = true, matchColB = true;
+            for (let k = 0; k < 11; k++) {
+              if (grid[r][c + k] !== patA[k]) matchRowA = false;
+              if (grid[r][c + k] !== patB[k]) matchRowB = false;
+              if (grid[c + k][r] !== patA[k]) matchColA = false;
+              if (grid[c + k][r] !== patB[k]) matchColB = false;
+            }
+            if (matchRowA || matchRowB) penalty += 40;
+            if (matchColA || matchColB) penalty += 40;
+          }
+        }
+        // N4: dark ratio balance
+        let darkCount = 0;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) darkCount += grid[r][c];
+        }
+        const pct = (darkCount * 100) / (size * size);
+        penalty += Math.floor(Math.abs(pct - 50) / 5) * 10;
+        return penalty;
+      };
+
+      let bestMask = 0;
+      let bestScore = Infinity;
+      let bestGrid = null;
+      for (let mask = 0; mask < 8; mask++) {
+        const candidate = modules.map((row, r) => {
+          const out = new Uint8Array(size);
+          for (let c = 0; c < size; c++) {
+            out[c] = isFn[r][c] ? row[c] : (row[c] ^ (maskCond(mask, r, c) ? 1 : 0));
+          }
+          return out;
+        });
+        applyFormat(candidate, mask);
+        const score = calcPenalty(candidate);
+        if (score < bestScore) {
+          bestScore = score;
+          bestMask = mask;
+          bestGrid = candidate;
+        }
+      }
+      return { size, grid: bestGrid, mask: bestMask, version };
+    }
+
+    function buildQrSvgElement(text) {
+      const { size, grid } = createQrMatrix(text);
+      const quiet = 3;
+      const total = size + quiet * 2;
+      const svgNs = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNs, "svg");
+      svg.setAttribute("viewBox", `0 0 ${total} ${total}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Authenticator setup QR code");
+
+      const bg = document.createElementNS(svgNs, "rect");
+      bg.setAttribute("width", String(total));
+      bg.setAttribute("height", String(total));
+      bg.setAttribute("fill", "#FFFFFF");
+      svg.appendChild(bg);
+
+      let pathData = "";
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (grid[r][c]) {
+            pathData += `M${c + quiet},${r + quiet}h1v1h-1z`;
+          }
+        }
+      }
+      const path = document.createElementNS(svgNs, "path");
+      path.setAttribute("d", pathData);
+      path.setAttribute("fill", "#0B0E14");
+      svg.appendChild(path);
+      return svg;
+    }
+
+    function updateTotpCountdownUi() {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const remaining = 30 - (nowSec % 30);
+      const ratio = remaining / 30;
+      const expiring = remaining <= 6;
+      const pairs = [
+        [$("totpLockTimerText"), $("totpLockTimerFill")],
+        [$("totpSetupTimerText"), $("totpSetupTimerFill")],
+        [$("pinManageTotpTimerText"), $("pinManageTotpTimerFill")]
+      ];
+      for (const [textEl, fillEl] of pairs) {
+        if (textEl) textEl.textContent = remaining + "s";
+        if (fillEl) {
+          fillEl.style.transform = `scaleX(${ratio})`;
+          fillEl.classList.toggle("expiring", expiring);
+        }
+      }
+    }
+
+    function syncTotpTimerLoop() {
+      const lockNeedsTimer = !$("pinLockView").classList.contains("hidden") && isTotpActive();
+      const setupNeedsTimer = !$("totpSetupModal").classList.contains("hidden") && state.totpSetup.step === "QR";
+      const manageNeedsTimer = !$("pinManageModal").classList.contains("hidden") && state.pinManage.mode === "SWITCH_FROM_2FA" && state.pinManage.step === 0;
+      const needed = lockNeedsTimer || setupNeedsTimer || manageNeedsTimer;
+      if (needed) {
+        updateTotpCountdownUi();
+        if (!state.totpTickTimerId) {
+          state.totpTickTimerId = setInterval(updateTotpCountdownUi, 250);
+        }
+      } else if (state.totpTickTimerId) {
+        clearInterval(state.totpTickTimerId);
+        state.totpTickTimerId = null;
       }
     }
 
@@ -2680,7 +3392,13 @@
     }
 
     function renderPinLockScreen() {
+      const totpMode = isTotpActive();
       $("pinLockUserEmail").textContent = state.user?.email || "Signed in with Google";
+      $("pinLockTitle").textContent = totpMode ? "Enter 6-Digit 2FA Code" : "Enter 6-Digit PIN";
+      $("pinLockSubtitle").textContent = totpMode
+        ? "Enter the current 30-second code from your authenticator app."
+        : "Verify the PIN bound to your Google account to unlock.";
+      $("totpLockTimerWrap").classList.toggle("hidden", !totpMode);
       const now = Date.now();
       const lockedOut = now < state.lockoutUntil;
       renderDots($("pinLockDots"), state.lockInput.length, Boolean($("pinLockError").textContent) || lockedOut);
@@ -2689,6 +3407,7 @@
         $("pinLockError").textContent = "Too many attempts. Wait " + secs + "s";
         ensureLockoutTimer();
       }
+      syncTotpTimerLoop();
     }
 
     buildKeypad(
@@ -2706,8 +3425,11 @@
         }
         if (state.lockInput.length === 6) {
           state.lockVerifyBusy = true;
-          const pin = state.lockInput;
-          const valid = await verifyPin(pin, state.pinConfig);
+          const code = state.lockInput;
+          const totpMode = isTotpActive();
+          const valid = totpMode
+            ? await verifyTotpCode(code, state.totpConfig)
+            : await verifyPin(code, state.pinConfig);
           state.lockVerifyBusy = false;
           if (valid) {
             stopLockoutTimer();
@@ -2724,7 +3446,7 @@
               state.lockoutUntil = Date.now() + 30000;
               $("pinLockError").textContent = "Too many attempts. Wait 30s";
             } else {
-              $("pinLockError").textContent = "Incorrect PIN (" + (5 - state.failedAttempts) + " attempts left)";
+              $("pinLockError").textContent = (totpMode ? "Invalid 2FA code" : "Incorrect PIN") + " (" + (5 - state.failedAttempts) + " attempts left)";
             }
             renderPinLockScreen();
           }
@@ -2745,7 +3467,9 @@
 
     function syncViewsOnly() {
       const signedIn = Boolean(state.user);
-      const workspaceOpen = signedIn && state.pinResolved && (!state.pinConfig || state.unlocked);
+      const resolved = isSecurityResolved();
+      const lockRequired = hasActiveLock();
+      const workspaceOpen = signedIn && resolved && (!lockRequired || state.unlocked);
       const showSettings = workspaceOpen && state.settingsOpen;
       const showWorkspace = workspaceOpen && !state.settingsOpen;
 
@@ -2757,8 +3481,8 @@
       $("topSearchToggleBtn").classList.toggle("active", state.searchVisible);
 
       $("authView").classList.toggle("hidden", signedIn);
-      $("checkingPinView").classList.toggle("hidden", !(signedIn && !state.pinResolved));
-      $("pinLockView").classList.toggle("hidden", !(signedIn && state.pinResolved && state.pinConfig && !state.unlocked));
+      $("checkingPinView").classList.toggle("hidden", !(signedIn && !resolved));
+      $("pinLockView").classList.toggle("hidden", !(signedIn && resolved && lockRequired && !state.unlocked));
       $("workspaceView").classList.toggle("hidden", !showWorkspace);
       $("settingsView").classList.toggle("hidden", !showSettings);
 
@@ -2783,6 +3507,8 @@
 
       if (!$("pinLockView").classList.contains("hidden")) {
         renderPinLockScreen();
+      } else {
+        syncTotpTimerLoop();
       }
       if (showWorkspace) {
         renderWorkspace();
@@ -2805,7 +3531,7 @@
 
     function syncListenersAndViews() {
       const uid = state.user?.uid;
-      const canReadData = Boolean(uid && state.pinResolved && (!state.pinConfig || state.unlocked));
+      const canReadData = Boolean(uid && isSecurityResolved() && (!hasActiveLock() || state.unlocked));
       if (canReadData && !state.unsubTasks) {
         state.unsubTasks = onSnapshot(
           collection(db, "users", uid, "tasks"),
@@ -2831,10 +3557,36 @@
       syncViewsOnly();
     }
 
+    async function enforceAndroidBlockedWhileTotpActive(uid) {
+      if (!uid || !isTotpActive() || !state.accessDocLoaded || state.allowAndroidSignIn === false) return;
+      try {
+        const accessRef = doc(db, "users", uid, "security", "access");
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(accessRef);
+          if (snap.exists()) {
+            tx.update(accessRef, { allowAndroidSignIn: false, updatedAt: serverTimestamp() });
+          } else {
+            tx.set(accessRef, {
+              userId: uid,
+              allowAndroidSignIn: false,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+          }
+        });
+      } catch {
+        // Handled on explicit 2FA write or access check
+      }
+    }
+
     onAuthStateChanged(auth, (user) => {
       if (state.unsubPin) {
         state.unsubPin();
         state.unsubPin = null;
+      }
+      if (state.unsubTotp) {
+        state.unsubTotp();
+        state.unsubTotp = null;
       }
       if (state.unsubAccess) {
         state.unsubAccess();
@@ -2845,12 +3597,17 @@
       state.user = user;
       state.pinResolved = false;
       state.pinConfig = null;
+      state.totpResolved = false;
+      state.totpConfig = null;
       state.unlocked = false;
       state.settingsOpen = false;
       state.allowAndroidSignIn = true;
+      state.accessDocLoaded = false;
       state.accessToggleBusy = false;
       state.deleteAllBusy = false;
       $("deleteAllDataModal").classList.add("hidden");
+      $("totpSetupModal").classList.add("hidden");
+      $("pinManageModal").classList.add("hidden");
       state.lockInput = "";
       state.failedAttempts = 0;
       state.lockoutUntil = 0;
@@ -2859,6 +3616,7 @@
       state.tasks = [];
       state.projects = [];
       stopStopwatch();
+      syncTotpTimerLoop();
 
       if (!user) {
         syncViewsOnly();
@@ -2879,10 +3637,27 @@
           syncListenersAndViews();
         }
       );
+      state.unsubTotp = onSnapshot(
+        doc(db, "users", user.uid, "security", "totp"),
+        (snap) => {
+          state.totpConfig = snap.exists() ? snap.data() : null;
+          state.totpResolved = true;
+          enforceAndroidBlockedWhileTotpActive(user.uid);
+          renderAndroidSignInToggle();
+          syncListenersAndViews();
+        },
+        (err) => {
+          state.totpResolved = true;
+          showNotice("2FA status warning: " + err.message, true);
+          syncListenersAndViews();
+        }
+      );
       state.unsubAccess = onSnapshot(
         doc(db, "users", user.uid, "security", "access"),
         (snap) => {
+          state.accessDocLoaded = true;
           state.allowAndroidSignIn = snap.exists() ? snap.data()?.allowAndroidSignIn !== false : true;
+          enforceAndroidBlockedWhileTotpActive(user.uid);
           renderAndroidSignInToggle();
         },
         () => {
@@ -2896,12 +3671,12 @@
       if (document.hidden) {
         state.hiddenAtMs = Date.now();
       } else {
-        if (state.hiddenAtMs > 0 && Date.now() - state.hiddenAtMs > 5000 && state.pinConfig && state.unlocked) {
+        if (state.hiddenAtMs > 0 && Date.now() - state.hiddenAtMs > 5000 && hasActiveLock() && state.unlocked) {
           state.unlocked = false;
           state.settingsOpen = false;
           state.lockInput = "";
           $("pinLockError").textContent = "";
-          for (const id of ["taskModal", "projectModal", "notificationsModal", "pinManageModal", "deleteAllDataModal"]) {
+          for (const id of ["taskModal", "projectModal", "notificationsModal", "pinManageModal", "totpSetupModal", "deleteAllDataModal"]) {
             $(id).classList.add("hidden");
           }
           syncListenersAndViews();
@@ -2940,12 +3715,17 @@
         state.unsubPin();
         state.unsubPin = null;
       }
+      if (state.unsubTotp) {
+        state.unsubTotp();
+        state.unsubTotp = null;
+      }
       if (state.unsubAccess) {
         state.unsubAccess();
         state.unsubAccess = null;
       }
       stopStopwatch();
       await firebaseSignOut(auth);
+      syncTotpTimerLoop();
     }
 
     $("pinLockSignOutBtn").addEventListener("click", doSignOut);
@@ -4724,7 +5504,7 @@
 
     // Poll every 20s for upcoming task reminders while signed in & unlocked
     setInterval(() => {
-      if (!state.user || (state.pinConfig && !state.unlocked) || !state.reminders.pushEnabled) return;
+      if (!state.user || (hasActiveLock() && !state.unlocked) || !state.reminders.pushEnabled) return;
       const now = Date.now();
       let updatedDelivered = false;
       for (const task of state.tasks) {
@@ -4748,35 +5528,61 @@
     }, 20000);
 
     function renderAndroidSignInToggle() {
-      const allowed = state.allowAndroidSignIn !== false;
+      const lockedByTotp = isTotpActive();
+      const allowed = !lockedByTotp && state.allowAndroidSignIn !== false;
       const btn = $("accountAndroidSignInSwitch");
       const status = $("accountAndroidSignInStatus");
       if (!btn || !status) return;
       btn.classList.toggle("on", allowed);
+      btn.classList.toggle("disabled", lockedByTotp);
+      btn.disabled = lockedByTotp || state.accessToggleBusy;
       btn.setAttribute("aria-checked", String(allowed));
-      status.textContent = allowed
-        ? "On · Android devices can sign in to this account"
-        : "Off · Android app sign-in is blocked for this account";
-      status.style.color = allowed ? "var(--text-muted)" : "var(--urgent)";
+      if (lockedByTotp) {
+        status.textContent = "Off · Disabled automatically while 2FA (30s code) is enabled";
+        status.style.color = "var(--medium)";
+      } else {
+        status.textContent = allowed
+          ? "On · Android devices can sign in to this account"
+          : "Off · Android app sign-in is blocked for this account";
+        status.style.color = allowed ? "var(--text-muted)" : "var(--urgent)";
+      }
     }
 
-    // Account, Android Access & 6-Digit PIN Full-Page Settings View
+    // Account, Android Access, PIN & 2FA Full-Page Settings View
     function renderSettingsPage() {
-      const active = Boolean(state.pinConfig);
+      const mode = activeLockMode();
       const total = state.tasks.length;
       const done = state.tasks.filter((t) => t.completed).length;
       $("acctStatTasks").textContent = String(total);
       $("acctStatDone").textContent = String(done);
       $("acctStatLists").textContent = String(state.projects.length);
 
-      $("accountPinStatusText").textContent = active
-        ? "Active · Required for all task access"
-        : "Optional · Not enabled";
-      $("accountPinNoteText").textContent = active
-        ? "Required to unlock your to-do tasks. Once enabled, it can only be changed."
-        : "Once enabled, this 6-digit PIN cannot be disabled—only changed.";
-      $("accountPinActionBtn").textContent = active ? "Change PIN" : "Set 6-Digit PIN";
-      $("accountLockNowBtn").classList.toggle("hidden", !active);
+      if (mode === "TOTP") {
+        $("accountSecurityHeading").textContent = "2FA Authenticator (30s Code)";
+        $("accountPinStatusText").textContent = "Active · 6-digit 30-second authenticator code";
+        $("accountPinNoteText").textContent =
+          "Authenticator verification is required to unlock tasks. Android sign-in is disabled until you switch back to the 6-digit PIN.";
+        $("accountPinActionBtn").textContent = "Switch to 6-Digit PIN";
+        $("accountTotpActionBtn").classList.add("hidden");
+      } else if (mode === "PIN") {
+        $("accountSecurityHeading").textContent = "Account 6-Digit PIN";
+        $("accountPinStatusText").textContent = "Active · 6-digit PIN required for task access";
+        $("accountPinNoteText").textContent =
+          "You can change your 6-digit PIN anytime or switch to 6-digit 30-second 2FA (which turns off Android sign-in).";
+        $("accountPinActionBtn").textContent = "Change PIN";
+        $("accountTotpActionBtn").textContent = "Switch to 2FA (30s)";
+        $("accountTotpActionBtn").classList.remove("hidden");
+      } else {
+        $("accountSecurityHeading").textContent = "Account Lock (PIN / 2FA)";
+        $("accountPinStatusText").textContent = "Optional · Not enabled";
+        $("accountPinNoteText").textContent =
+          "Choose a 6-digit PIN or set up 6-digit 30-second 2FA with an authenticator QR code.";
+        $("accountPinActionBtn").textContent = "Set 6-Digit PIN";
+        $("accountTotpActionBtn").textContent = "Set Up 2FA (30s)";
+        $("accountTotpActionBtn").classList.remove("hidden");
+      }
+
+      $("accountLockNowBtn").classList.toggle("hidden", mode === "NONE");
       $("deleteAllDataBtn").disabled = state.deleteAllBusy;
       renderAndroidSignInToggle();
     }
@@ -4893,6 +5699,10 @@
     $("accountAndroidSignInSwitch").addEventListener("click", async () => {
       const uid = state.user?.uid;
       if (!uid || state.accessToggleBusy) return;
+      if (isTotpActive()) {
+        showNotice("Android sign-in stays disabled while 2FA (30s code) is enabled. Switch back to 6-digit PIN to re-enable Android sign-in.", true);
+        return;
+      }
       const prev = state.allowAndroidSignIn !== false;
       const next = !prev;
       state.accessToggleBusy = true;
@@ -4931,7 +5741,7 @@
 
     $("accountLockNowBtn").addEventListener("click", () => {
       state.settingsOpen = false;
-      if (state.pinConfig) {
+      if (hasActiveLock()) {
         state.unlocked = false;
         state.lockInput = "";
         $("pinLockError").textContent = "";
@@ -4944,24 +5754,47 @@
       state.pinManage = { mode, step: 0, currentPin: "", newPin: "", digits: "", busy: false };
       renderPinManage();
       $("pinManageModal").classList.remove("hidden");
+      syncTotpTimerLoop();
     }
 
     $("accountPinActionBtn").addEventListener("click", () => {
-      openPinManage(state.pinConfig ? "CHANGE" : "SET");
+      const mode = activeLockMode();
+      if (mode === "TOTP") openPinManage("SWITCH_FROM_2FA");
+      else if (mode === "PIN") openPinManage("CHANGE");
+      else openPinManage("SET");
     });
 
     $("closePinManageBtn").addEventListener("click", () => {
-      if (!state.pinManage.busy) $("pinManageModal").classList.add("hidden");
+      if (!state.pinManage.busy) {
+        $("pinManageModal").classList.add("hidden");
+        syncTotpTimerLoop();
+      }
     });
 
     function renderPinManage() {
       const m = state.pinManage;
-      $("pinManageTitle").textContent = m.mode === "SET" ? "Set 6-Digit PIN" : "Change 6-Digit PIN";
-      $("pinManageBanner").classList.toggle("hidden", m.mode !== "SET");
-      $("pinManageStepLabel").textContent = m.mode === "SET"
-        ? (m.step === 0 ? "Choose a 6-digit PIN" : "Re-enter the 6-digit PIN to confirm")
-        : (m.step === 0 ? "Enter your current 6-digit PIN" : m.step === 1 ? "Choose a new 6-digit PIN" : "Confirm your new 6-digit PIN");
+      if (m.mode === "SWITCH_FROM_2FA") {
+        $("pinManageTitle").textContent = "Switch Back to 6-Digit PIN";
+        $("pinManageBanner").textContent = "Switching back to a 6-digit PIN will automatically re-enable Android app sign-in.";
+        $("pinManageBanner").classList.remove("hidden");
+        $("pinManageTotpTimerWrap").classList.toggle("hidden", m.step !== 0);
+        $("pinManageStepLabel").textContent =
+          m.step === 0
+            ? "Enter your current 6-digit 2FA authenticator code"
+            : m.step === 1
+              ? "Choose a 6-digit PIN"
+              : "Re-enter the 6-digit PIN to confirm";
+      } else {
+        $("pinManageTotpTimerWrap").classList.add("hidden");
+        $("pinManageTitle").textContent = m.mode === "SET" ? "Set 6-Digit PIN" : "Change 6-Digit PIN";
+        $("pinManageBanner").textContent = "Once enabled, account lock cannot be removed—you can switch between a 6-digit PIN and 30s 2FA anytime.";
+        $("pinManageBanner").classList.toggle("hidden", m.mode !== "SET");
+        $("pinManageStepLabel").textContent = m.mode === "SET"
+          ? (m.step === 0 ? "Choose a 6-digit PIN" : "Re-enter the 6-digit PIN to confirm")
+          : (m.step === 0 ? "Enter your current 6-digit PIN" : m.step === 1 ? "Choose a new 6-digit PIN" : "Confirm your new 6-digit PIN");
+      }
       renderDots($("pinManageDots"), m.digits.length, Boolean($("pinManageError").textContent));
+      syncTotpTimerLoop();
     }
 
     buildKeypad(
@@ -5003,6 +5836,92 @@
             } catch (err) {
               m.digits = "";
               $("pinManageError").textContent = err?.message || "Failed to save PIN";
+            } finally {
+              m.busy = false;
+              renderPinManage();
+            }
+          }
+        } else if (m.mode === "SWITCH_FROM_2FA") {
+          if (m.step === 0) {
+            m.busy = true;
+            const ok = await verifyTotpCode(entered, state.totpConfig);
+            m.busy = false;
+            if (ok) {
+              m.digits = "";
+              m.step = 1;
+            } else {
+              m.digits = "";
+              $("pinManageError").textContent = "Invalid 2FA authenticator code. Try again.";
+            }
+            renderPinManage();
+          } else if (m.step === 1) {
+            m.newPin = entered;
+            m.digits = "";
+            m.step = 2;
+            renderPinManage();
+          } else if (entered !== m.newPin) {
+            m.digits = "";
+            $("pinManageError").textContent = "PINs do not match. Try again.";
+            renderPinManage();
+          } else {
+            m.busy = true;
+            const uid = state.user?.uid;
+            try {
+              const hashed = await hashPin(entered);
+              const pinRef = doc(db, "users", uid, "security", "pin");
+              const totpRef = doc(db, "users", uid, "security", "totp");
+              const accessRef = doc(db, "users", uid, "security", "access");
+              await runTransaction(db, async (tx) => {
+                const [pinSnap, totpSnap, accessSnap] = await Promise.all([
+                  tx.get(pinRef),
+                  tx.get(totpRef),
+                  tx.get(accessRef)
+                ]);
+                if (pinSnap.exists()) {
+                  tx.update(pinRef, {
+                    pinHash: hashed.pinHash,
+                    salt: hashed.salt,
+                    iterations: hashed.iterations,
+                    updatedAt: serverTimestamp()
+                  });
+                } else {
+                  tx.set(pinRef, {
+                    userId: uid,
+                    pinHash: hashed.pinHash,
+                    salt: hashed.salt,
+                    iterations: hashed.iterations,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                  });
+                }
+                if (totpSnap.exists()) {
+                  tx.update(totpRef, {
+                    enabled: false,
+                    updatedAt: serverTimestamp()
+                  });
+                }
+                if (accessSnap.exists()) {
+                  tx.update(accessRef, {
+                    allowAndroidSignIn: true,
+                    updatedAt: serverTimestamp()
+                  });
+                } else {
+                  tx.set(accessRef, {
+                    userId: uid,
+                    allowAndroidSignIn: true,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                  });
+                }
+              });
+              state.unlocked = true;
+              state.allowAndroidSignIn = true;
+              $("pinManageModal").classList.add("hidden");
+              renderSettingsPage();
+              showNotice("Switched to 6-digit PIN. Android sign-in is enabled again.");
+            } catch (err) {
+              m.digits = "";
+              $("pinManageError").textContent = err?.message || "Failed to switch to 6-digit PIN";
             } finally {
               m.busy = false;
               renderPinManage();
@@ -5066,12 +5985,219 @@
       }
     );
 
+    // 2FA (30s TOTP) Setup & QR Code Modal
+    function renderTotpQrPreview() {
+      const secret = state.totpSetup.pendingSecret;
+      const uri = buildTotpOtpAuthUri(secret, state.user?.email);
+      const box = $("totpQrBox");
+      box.replaceChildren();
+      try {
+        box.appendChild(buildQrSvgElement(uri));
+      } catch (err) {
+        const msg = document.createElement("div");
+        msg.style.cssText = "color:#0B0E14;font-size:12px;padding:12px;font-weight:600;";
+        msg.textContent = "Use manual setup key below";
+        box.appendChild(msg);
+      }
+      $("totpSecretDisplay").textContent = formatTotpSecret(secret);
+    }
+
+    function renderTotpSetupModal() {
+      const ts = state.totpSetup;
+      const switchingFromPin = activeLockMode() === "PIN";
+      $("totpSetupTitle").textContent = switchingFromPin ? "Switch to 2FA (30s Code)" : "Set Up 2FA (30s Code)";
+      $("totpVerifyPinStep").classList.toggle("hidden", ts.step !== "VERIFY_PIN");
+      $("totpQrStep").classList.toggle("hidden", ts.step !== "QR");
+      renderDots($("totpPinDots"), ts.pinDigits.length, Boolean($("totpPinError").textContent));
+      $("confirmTotpSetupBtn").disabled = ts.busy;
+      $("confirmTotpSetupBtn").textContent = ts.busy ? "Verifying & Enabling..." : "Verify & Enable 2FA";
+      $("regenTotpSecretBtn").disabled = ts.busy;
+      syncTotpTimerLoop();
+    }
+
+    function openTotpSetupModal() {
+      if (isTotpActive()) return;
+      const needsPinCheck = activeLockMode() === "PIN";
+      state.totpSetup = {
+        pendingSecret: generateTotpSecret(20),
+        step: needsPinCheck ? "VERIFY_PIN" : "QR",
+        pinDigits: "",
+        busy: false
+      };
+      $("totpPinError").textContent = "";
+      $("totpSetupError").textContent = "";
+      $("totpVerifyInput").value = "";
+      renderTotpQrPreview();
+      renderTotpSetupModal();
+      $("totpSetupModal").classList.remove("hidden");
+      if (!needsPinCheck) {
+        requestAnimationFrame(() => $("totpVerifyInput").focus());
+      }
+    }
+
+    function closeTotpSetupModal() {
+      if (state.totpSetup.busy) return;
+      $("totpSetupModal").classList.add("hidden");
+      syncTotpTimerLoop();
+    }
+
+    $("accountTotpActionBtn").addEventListener("click", openTotpSetupModal);
+    $("closeTotpSetupBtn").addEventListener("click", closeTotpSetupModal);
+
+    buildKeypad(
+      $("totpPinKeypad"),
+      async (digit) => {
+        const ts = state.totpSetup;
+        if (ts.busy || ts.step !== "VERIFY_PIN" || ts.pinDigits.length >= 6) return;
+        $("totpPinError").textContent = "";
+        ts.pinDigits += digit;
+        renderTotpSetupModal();
+        if (ts.pinDigits.length < 6) return;
+
+        const entered = ts.pinDigits;
+        ts.busy = true;
+        const ok = await verifyPin(entered, state.pinConfig);
+        ts.busy = false;
+        if (ok) {
+          ts.pinDigits = "";
+          ts.step = "QR";
+          renderTotpSetupModal();
+          requestAnimationFrame(() => $("totpVerifyInput").focus());
+        } else {
+          ts.pinDigits = "";
+          $("totpPinError").textContent = "Current PIN is incorrect.";
+          renderTotpSetupModal();
+        }
+      },
+      () => {
+        if (state.totpSetup.busy || state.totpSetup.step !== "VERIFY_PIN") return;
+        state.totpSetup.pinDigits = state.totpSetup.pinDigits.slice(0, -1);
+        renderTotpSetupModal();
+      },
+      () => {
+        if (state.totpSetup.busy || state.totpSetup.step !== "VERIFY_PIN") return;
+        state.totpSetup.pinDigits = "";
+        $("totpPinError").textContent = "";
+        renderTotpSetupModal();
+      }
+    );
+
+    $("copyTotpSecretBtn").addEventListener("click", async () => {
+      const secret = state.totpSetup.pendingSecret;
+      if (!secret) return;
+      try {
+        await navigator.clipboard.writeText(secret);
+        $("copyTotpSecretBtn").textContent = "Copied!";
+        setTimeout(() => {
+          $("copyTotpSecretBtn").textContent = "Copy";
+        }, 1600);
+      } catch {
+        showNotice("Copy failed—please copy the setup key manually.", true);
+      }
+    });
+
+    $("regenTotpSecretBtn").addEventListener("click", () => {
+      if (state.totpSetup.busy) return;
+      state.totpSetup.pendingSecret = generateTotpSecret(20);
+      $("totpVerifyInput").value = "";
+      $("totpSetupError").textContent = "";
+      renderTotpQrPreview();
+    });
+
+    $("totpVerifyInput").addEventListener("input", () => {
+      const clean = $("totpVerifyInput").value.replace(/\D+/g, "").slice(0, 6);
+      if ($("totpVerifyInput").value !== clean) $("totpVerifyInput").value = clean;
+      $("totpSetupError").textContent = "";
+    });
+
+    async function confirmAndEnableTotp() {
+      const uid = state.user?.uid;
+      const ts = state.totpSetup;
+      if (!uid || ts.busy || ts.step !== "QR") return;
+      const code = $("totpVerifyInput").value.replace(/\D+/g, "");
+      if (code.length !== 6) {
+        $("totpSetupError").textContent = "Enter the 6-digit code from your authenticator app.";
+        return;
+      }
+      ts.busy = true;
+      renderTotpSetupModal();
+      try {
+        const valid = await verifyTotpCode(code, ts.pendingSecret);
+        if (!valid) {
+          $("totpSetupError").textContent = "Code didn't match yet. Check your device clock and try the latest 6-digit code.";
+          return;
+        }
+
+        const totpRef = doc(db, "users", uid, "security", "totp");
+        const accessRef = doc(db, "users", uid, "security", "access");
+        await runTransaction(db, async (tx) => {
+          const [totpSnap, accessSnap] = await Promise.all([
+            tx.get(totpRef),
+            tx.get(accessRef)
+          ]);
+          if (totpSnap.exists()) {
+            tx.update(totpRef, {
+              enabled: true,
+              secret: ts.pendingSecret,
+              period: 30,
+              digits: 6,
+              updatedAt: serverTimestamp()
+            });
+          } else {
+            tx.set(totpRef, {
+              userId: uid,
+              enabled: true,
+              secret: ts.pendingSecret,
+              period: 30,
+              digits: 6,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+          }
+          if (accessSnap.exists()) {
+            tx.update(accessRef, {
+              allowAndroidSignIn: false,
+              updatedAt: serverTimestamp()
+            });
+          } else {
+            tx.set(accessRef, {
+              userId: uid,
+              allowAndroidSignIn: false,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+          }
+        });
+
+        state.unlocked = true;
+        state.allowAndroidSignIn = false;
+        $("totpSetupModal").classList.add("hidden");
+        renderSettingsPage();
+        showNotice("6-digit 30s 2FA enabled. Android sign-in is disabled while 2FA is active.");
+      } catch (err) {
+        $("totpSetupError").textContent = err?.message || "Failed to enable 2FA.";
+      } finally {
+        ts.busy = false;
+        renderTotpSetupModal();
+      }
+    }
+
+    $("confirmTotpSetupBtn").addEventListener("click", confirmAndEnableTotp);
+    $("totpVerifyInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        confirmAndEnableTotp();
+      }
+    });
+
     // Keyboard & TV remote shortcuts
     document.addEventListener("keydown", (e) => {
       const manageOpen = !$("pinManageModal").classList.contains("hidden");
+      const totpOpen = !$("totpSetupModal").classList.contains("hidden");
+      const totpPinGate = totpOpen && state.totpSetup.step === "VERIFY_PIN";
       const lockOpen = !$("pinLockView").classList.contains("hidden");
-      if (manageOpen || lockOpen) {
-        const keypad = manageOpen ? $("pinManageKeypad") : $("pinLockKeypad");
+      if (manageOpen || lockOpen || totpPinGate) {
+        const keypad = manageOpen ? $("pinManageKeypad") : totpPinGate ? $("totpPinKeypad") : $("pinLockKeypad");
         const btns = Array.from(keypad.querySelectorAll("button"));
         if (/^[0-9]$/.test(e.key)) {
           e.preventDefault();
@@ -5083,7 +6209,7 @@
           btns.find((b) => b.textContent === "DEL")?.click();
           return;
         }
-        if (e.key === "Escape" && !manageOpen) {
+        if (e.key === "Escape" && !manageOpen && !totpPinGate) {
           e.preventDefault();
           btns.find((b) => b.textContent === "CLR")?.click();
           return;
@@ -5102,8 +6228,13 @@
           $("deleteAllDataModal").classList.add("hidden");
           closedModal = true;
         }
+        if (totpOpen && !state.totpSetup.busy) {
+          closeTotpSetupModal();
+          closedModal = true;
+        }
         if (manageOpen && !state.pinManage.busy) {
           $("pinManageModal").classList.add("hidden");
+          syncTotpTimerLoop();
           closedModal = true;
         }
         if (!closedModal && state.settingsOpen) {
@@ -5121,7 +6252,7 @@
           renderWorkspace();
           $("searchInput").focus();
         } else if (e.key.toLowerCase() === "n" && (state.activeTab === "TASKS" || state.activeTab === "CALENDAR")) {
-          const modalOpen = ["taskModal", "projectModal", "notificationsModal", "pinManageModal", "deleteAllDataModal"]
+          const modalOpen = ["taskModal", "projectModal", "notificationsModal", "pinManageModal", "totpSetupModal", "deleteAllDataModal"]
             .some((id) => !$(id).classList.contains("hidden"));
           if (!modalOpen) {
             e.preventDefault();
@@ -5154,6 +6285,12 @@
     $("pinManageModal").addEventListener("click", (e) => {
       if (e.target === $("pinManageModal") && !state.pinManage.busy) {
         $("pinManageModal").classList.add("hidden");
+        syncTotpTimerLoop();
+      }
+    });
+    $("totpSetupModal").addEventListener("click", (e) => {
+      if (e.target === $("totpSetupModal") && !state.totpSetup.busy) {
+        closeTotpSetupModal();
       }
     });
     $("deleteAllDataModal").addEventListener("click", (e) => {
