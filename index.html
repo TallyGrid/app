@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B0E14" />
-  <meta name="description" content="Tallygrid — Cloud-synced to-do list, 6-digit account PIN security, and focus stopwatch web app." />
+  <meta name="description" content="Tallygrid — Cloud-synced to-do list, subtasks, recurring tasks, 6-digit account PIN security, reminders, and focus stopwatch web app." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230D382B'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%232EE6A6' stroke-opacity='0.45' stroke-width='2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='34' fill='%232EE6A6'%3ET%3C/text%3E%3C/svg%3E" />
   <title>Tallygrid — Cloud To-Do List &amp; Focus Studio</title>
   <style>
@@ -29,10 +29,17 @@
       --radius-lg: 20px;
       --radius-md: 14px;
       --radius-sm: 10px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --focus-ring: 0 0 0 3px var(--bg), 0 0 0 6px var(--primary);
     }
 
     * {
       box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
     }
 
     html, body {
@@ -42,22 +49,19 @@
       min-height: 100dvh;
       overflow-x: hidden;
       overscroll-behavior-y: contain;
-      background: radial-gradient(circle at top right, rgba(46, 230, 166, 0.08), transparent 36%),
-                  radial-gradient(circle at bottom left, rgba(79, 139, 255, 0.08), transparent 40%),
-                  var(--bg);
+      background:
+        radial-gradient(circle at top right, rgba(46, 230, 166, 0.08), transparent 36%),
+        radial-gradient(circle at bottom left, rgba(79, 139, 255, 0.08), transparent 40%),
+        var(--bg);
       color: var(--text);
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
     }
 
-    button, input, select, textarea {
+    button, input, select, textarea, a {
       font: inherit;
       color: inherit;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    a, button {
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
     }
@@ -68,9 +72,13 @@
       background: none;
     }
 
-    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-      outline: 2px solid var(--primary);
-      outline-offset: 2px;
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
     }
 
     .hidden {
@@ -78,11 +86,12 @@
     }
 
     .app-shell {
-      max-width: 1180px;
+      width: 100%;
+      max-width: 1280px;
       margin: 0 auto;
-      padding: clamp(10px, 2vw, 20px) clamp(12px, 3vw, 24px) calc(56px + env(safe-area-inset-bottom));
-      padding-left: max(clamp(12px, 3vw, 24px), env(safe-area-inset-left));
-      padding-right: max(clamp(12px, 3vw, 24px), env(safe-area-inset-right));
+      padding: clamp(10px, 2vw, 24px) clamp(12px, 3vw, 32px) calc(64px + env(safe-area-inset-bottom));
+      padding-left: max(clamp(12px, 3vw, 32px), env(safe-area-inset-left));
+      padding-right: max(clamp(12px, 3vw, 32px), env(safe-area-inset-right));
     }
 
     .topbar {
@@ -93,8 +102,8 @@
       gap: 10px;
       padding: 10px 14px;
       background: rgba(18, 23, 34, 0.9);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--outline-subtle);
       border-radius: 18px;
       position: sticky;
@@ -124,7 +133,7 @@
     }
 
     .brand-title {
-      font-size: clamp(17px, 2.4vw, 20px);
+      font-size: clamp(17px, 2.2vw, 22px);
       font-weight: 700;
       letter-spacing: -0.02em;
       color: #FFFFFF;
@@ -145,6 +154,13 @@
       white-space: nowrap;
     }
 
+    .sync-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--primary);
+    }
+
     .topbar-actions {
       display: flex;
       flex-wrap: nowrap;
@@ -158,18 +174,24 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      min-height: 42px;
-      padding: 8px 14px;
+      min-height: 44px;
+      padding: 8px 15px;
       border-radius: 12px;
       font-size: 13px;
       font-weight: 600;
       text-decoration: none;
       white-space: nowrap;
-      transition: transform 0.06s ease, background-color 0.12s ease, border-color 0.12s ease;
+      transition: transform 0.12s var(--ease-out), background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
     }
 
     .btn:active {
       transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
     }
 
     .btn-primary {
@@ -177,7 +199,7 @@
       color: var(--on-primary);
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background: #42edb1;
     }
 
@@ -187,7 +209,7 @@
       color: var(--text);
     }
 
-    .btn-outline:hover {
+    .btn-outline:hover:not(:disabled) {
       border-color: var(--primary);
     }
 
@@ -197,20 +219,57 @@
       color: var(--urgent);
     }
 
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+      background: var(--surface-high);
+      border: 1px solid var(--outline-subtle);
+      flex-shrink: 0;
+      transition: transform 0.1s var(--ease-out), border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--outline);
+      color: var(--text);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn.active {
+      color: var(--primary);
+      border-color: rgba(46, 230, 166, 0.45);
+      background: rgba(46, 230, 166, 0.12);
+    }
+
     .avatar-btn {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      min-height: 40px;
+      min-height: 44px;
       padding: 4px 12px 4px 5px;
       border-radius: 999px;
       background: var(--surface-high);
       border: 1px solid var(--outline);
+      transition: transform 0.1s var(--ease-out), border-color 0.14s ease;
+    }
+
+    .avatar-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .avatar-btn:active {
+      transform: scale(0.96);
     }
 
     .avatar-circle {
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       border-radius: 999px;
       background: var(--primary-container);
       color: var(--primary);
@@ -219,6 +278,7 @@
       font-weight: 700;
       font-size: 13px;
       overflow: hidden;
+      flex-shrink: 0;
     }
 
     .avatar-circle img {
@@ -232,10 +292,11 @@
       border: 1px solid var(--outline-subtle);
       border-radius: var(--radius-lg);
       padding: 18px;
+      contain: layout style;
     }
 
     .notice-banner {
-      margin-top: 14px;
+      margin-top: 12px;
       padding: 12px 14px;
       border-radius: 14px;
       background: rgba(79, 139, 255, 0.12);
@@ -243,6 +304,10 @@
       color: #D7E5FF;
       font-size: 13px;
       line-height: 1.45;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
 
     .notice-banner.error {
@@ -251,22 +316,31 @@
       color: #FFD5DC;
     }
 
+    .notice-close {
+      min-width: 32px;
+      min-height: 32px;
+      border-radius: 8px;
+      color: inherit;
+      font-size: 18px;
+      opacity: 0.75;
+    }
+
     /* Auth Screen */
     .auth-wrapper {
-      max-width: 560px;
-      margin: clamp(20px, 6vh, 52px) auto 0;
+      max-width: 600px;
+      margin: clamp(20px, 7vh, 64px) auto 0;
     }
 
     .auth-hero-card {
       display: flex;
       flex-direction: column;
       gap: 18px;
-      padding: clamp(20px, 4vw, 30px);
+      padding: clamp(20px, 4vw, 34px);
     }
 
     .auth-headline {
       margin: 0;
-      font-size: clamp(24px, 5vw, 34px);
+      font-size: clamp(24px, 5vw, 36px);
       line-height: 1.15;
       letter-spacing: -0.03em;
       color: #FFFFFF;
@@ -279,13 +353,7 @@
       line-height: 1.55;
     }
 
-    .chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .chip-rail {
+    .chip-row, .chip-rail {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
@@ -295,7 +363,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      min-height: 36px;
+      min-height: 38px;
       padding: 6px 12px;
       border-radius: 999px;
       background: var(--surface-high);
@@ -305,11 +373,15 @@
       color: var(--text);
       white-space: nowrap;
       flex-shrink: 0;
-      transition: transform 0.06s ease, background-color 0.12s ease, border-color 0.12s ease;
+      transition: transform 0.1s var(--ease-out), background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .pill:hover {
+      border-color: var(--primary);
     }
 
     .pill:active {
-      transform: scale(0.96);
+      transform: scale(0.95);
     }
 
     .pill.active {
@@ -318,16 +390,34 @@
       color: var(--primary);
     }
 
+    .pill-del {
+      display: inline-grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      margin-left: 2px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .pill-del:hover {
+      background: rgba(255, 92, 119, 0.35);
+      color: #FFFFFF;
+    }
+
     /* PIN Lock Screen */
     .pin-screen {
-      max-width: 420px;
-      margin: 34px auto 0;
+      max-width: 440px;
+      margin: clamp(20px, 5vh, 48px) auto 0;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 16px;
-      padding: 28px 22px;
+      padding: clamp(22px, 4vw, 32px) 22px;
     }
 
     .pin-lock-icon {
@@ -344,7 +434,7 @@
 
     .pin-title {
       margin: 0;
-      font-size: 24px;
+      font-size: clamp(22px, 3vw, 26px);
       font-weight: 700;
       color: #FFFFFF;
     }
@@ -368,12 +458,13 @@
       border-radius: 999px;
       background: var(--surface-highest);
       border: 1.5px solid var(--outline);
-      transition: background-color 0.1s ease, border-color 0.1s ease;
+      transition: transform 0.12s var(--ease-out), background-color 0.1s ease, border-color 0.1s ease;
     }
 
     .pin-dot.filled {
       background: var(--primary);
       border-color: var(--primary);
+      transform: scale(1.1);
     }
 
     .pin-dot.error {
@@ -390,23 +481,27 @@
 
     .keypad {
       display: grid;
-      grid-template-columns: repeat(3, clamp(56px, 17vw, 72px));
+      grid-template-columns: repeat(3, clamp(56px, 16vw, 74px));
       gap: clamp(10px, 3vw, 16px);
       justify-content: center;
     }
 
     .key-btn {
-      width: clamp(56px, 17vw, 72px);
-      height: clamp(56px, 17vw, 72px);
+      width: clamp(56px, 16vw, 74px);
+      height: clamp(56px, 16vw, 74px);
       border-radius: 999px;
       background: var(--surface-high);
       border: 1px solid var(--outline);
-      font-size: clamp(19px, 4.5vw, 22px);
+      font-size: clamp(19px, 4vw, 23px);
       font-weight: 600;
       color: #FFFFFF;
       display: grid;
       place-items: center;
-      transition: transform 0.05s ease, background-color 0.1s ease, border-color 0.1s ease;
+      transition: transform 0.08s var(--ease-out), background-color 0.1s ease, border-color 0.1s ease;
+    }
+
+    .key-btn:hover {
+      border-color: var(--primary);
     }
 
     .key-btn:active {
@@ -419,11 +514,6 @@
       background: var(--surface);
       font-size: 13px;
       color: var(--text-muted);
-    }
-
-    .key-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
     }
 
     /* Main Workspace */
@@ -442,7 +532,12 @@
       font-weight: 700;
       font-size: 14px;
       color: var(--text-muted);
-      transition: transform 0.06s ease, background-color 0.12s ease, border-color 0.12s ease;
+      transition: transform 0.1s var(--ease-out), background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--outline);
+      color: var(--text);
     }
 
     .tab-btn:active {
@@ -488,8 +583,25 @@
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      gap: 14px;
+      gap: 12px;
       background: linear-gradient(135deg, rgba(46, 230, 166, 0.08), rgba(79, 139, 255, 0.06)), var(--surface);
+    }
+
+    .momentum-bar-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--surface-highest);
+      overflow: hidden;
+    }
+
+    .momentum-bar-fill {
+      height: 100%;
+      width: 100%;
+      transform-origin: left center;
+      transform: scaleX(0);
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      transition: transform 0.25s var(--ease-out);
+      will-change: transform;
     }
 
     .stats-row {
@@ -507,7 +619,7 @@
     }
 
     .stat-val {
-      font-size: clamp(15px, 2.5vw, 18px);
+      font-size: clamp(15px, 2.2vw, 18px);
       font-weight: 700;
       color: var(--primary);
     }
@@ -534,6 +646,7 @@
       padding: 10px 12px;
       color: var(--text);
       outline: none;
+      transition: border-color 0.14s ease;
     }
 
     .input:focus, .select:focus, .textarea:focus {
@@ -554,16 +667,35 @@
     .date-heading {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      margin: 18px 2px 8px;
-      font-size: 13px;
+      gap: 8px;
+      margin: 16px 2px 6px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--text-muted);
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
+    }
+
+    .date-heading-line {
+      flex: 1;
+      height: 1px;
+      background: var(--outline-subtle);
     }
 
     .date-heading.overdue {
+      color: var(--urgent);
+    }
+
+    .date-count {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(46, 230, 166, 0.14);
+      color: var(--primary);
+      font-size: 11px;
+    }
+
+    .date-heading.overdue .date-count {
+      background: rgba(255, 92, 119, 0.16);
       color: var(--urgent);
     }
 
@@ -581,10 +713,16 @@
       background: var(--surface);
       border: 1px solid var(--outline-subtle);
       border-radius: 16px;
+      contain: layout style;
+      transition: border-color 0.14s ease, transform 0.12s var(--ease-out), background-color 0.14s ease;
     }
 
     .task-row:hover {
       border-color: var(--outline);
+    }
+
+    .task-row.pinned {
+      border-color: rgba(255, 193, 69, 0.35);
     }
 
     .check-btn {
@@ -599,7 +737,7 @@
       font-size: 13px;
       font-weight: 800;
       color: var(--on-primary);
-      transition: transform 0.06s ease, background-color 0.1s ease, border-color 0.1s ease;
+      transition: transform 0.1s var(--ease-out), background-color 0.12s ease, border-color 0.12s ease;
     }
 
     .check-btn::after {
@@ -609,18 +747,19 @@
     }
 
     .check-btn:active {
-      transform: scale(0.9);
+      transform: scale(0.88);
     }
 
     .check-btn.done {
       background: var(--primary);
-      border-color: var(--primary);
+      border-color: var(--primary) !important;
     }
 
     .task-main {
       flex: 1;
       min-width: 0;
-      cursor: pointer;
+      text-align: left;
+      padding: 2px 0;
     }
 
     .task-title {
@@ -640,10 +779,22 @@
       font-size: 12px;
       color: var(--text-muted);
       line-height: 1.4;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     .task-meta.overdue {
       color: var(--urgent);
+    }
+
+    .project-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
     }
 
     .task-actions {
@@ -651,27 +802,6 @@
       align-items: center;
       gap: 4px;
       flex-shrink: 0;
-    }
-
-    .icon-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      display: grid;
-      place-items: center;
-      color: var(--text-muted);
-      background: var(--surface-high);
-      border: 1px solid transparent;
-      transition: transform 0.06s ease, border-color 0.12s ease, color 0.12s ease;
-    }
-
-    .icon-btn:active {
-      transform: scale(0.92);
-    }
-
-    .icon-btn.active {
-      color: var(--primary);
-      border-color: rgba(46, 230, 166, 0.35);
     }
 
     /* Focus Stopwatch */
@@ -693,8 +823,8 @@
 
     .ring-wrap {
       position: relative;
-      width: clamp(190px, 50vw, 236px);
-      height: clamp(190px, 50vw, 236px);
+      width: clamp(195px, 48vw, 248px);
+      height: clamp(195px, 48vw, 248px);
       display: grid;
       place-items: center;
     }
@@ -704,16 +834,22 @@
       height: 100%;
     }
 
+    #focusRingArc, #focusOvertimeArc {
+      transition: stroke-dashoffset 0.25s linear;
+      will-change: stroke-dashoffset;
+    }
+
     .ring-center {
       position: absolute;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 4px;
+      pointer-events: none;
     }
 
     .stopwatch-time {
-      font-size: clamp(34px, 8.5vw, 44px);
+      font-size: clamp(32px, 8vw, 44px);
       font-weight: 800;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
@@ -721,8 +857,9 @@
     }
 
     .progress-track {
+      position: relative;
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       height: 10px;
       background: var(--surface-highest);
       border-radius: 999px;
@@ -730,10 +867,113 @@
     }
 
     .progress-fill {
+      width: 100%;
       height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 0.25s linear;
+      will-change: transform;
+    }
+
+    .progress-fill.exceeded {
+      background: linear-gradient(90deg, var(--secondary), var(--primary));
+    }
+
+    .target-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: #FFFFFF;
+      opacity: 0.75;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    /* Color & Icon pickers */
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .color-swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 3px solid transparent;
+      transition: transform 0.1s var(--ease-out), border-color 0.12s ease;
+    }
+
+    .color-swatch.selected {
+      border-color: #FFFFFF;
+      transform: scale(1.08);
+    }
+
+    .subtask-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--surface-high);
+      border: 1px solid var(--outline-subtle);
+    }
+
+    .subtask-text {
+      flex: 1;
+      font-size: 13px;
+      word-break: break-word;
+    }
+
+    .subtask-text.done {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-high);
+      border: 1px solid var(--outline-subtle);
+    }
+
+    .toggle-switch {
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--surface-highest);
+      border: 1px solid var(--outline);
+      position: relative;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--text-muted);
+      transition: transform 0.16s var(--ease-out), background-color 0.16s ease;
+    }
+
+    .toggle-switch.on {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+
+    .toggle-switch.on::after {
+      transform: translateX(20px);
       background: var(--primary);
-      width: 0%;
-      transition: width 0.2s linear;
     }
 
     /* Modals */
@@ -741,17 +981,18 @@
       position: fixed;
       inset: 0;
       background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       display: grid;
       place-items: center;
       padding: 18px;
       z-index: 60;
+      animation: fadeBackdrop 0.15s var(--ease-out);
     }
 
     .modal-panel {
       width: 100%;
-      max-width: 490px;
+      max-width: 540px;
       max-height: 90dvh;
       overflow-y: auto;
       background: var(--surface);
@@ -761,6 +1002,17 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+      animation: popPanel 0.18s var(--ease-out);
+    }
+
+    @keyframes fadeBackdrop {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes popPanel {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .modal-header {
@@ -791,31 +1043,71 @@
       gap: 10px;
     }
 
-    @media (min-width: 920px) {
+    /* Tablets & Laptops */
+    @media (min-width: 900px) {
       .tasks-grid {
-        grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
-        gap: 18px;
+        grid-template-columns: minmax(290px, 340px) minmax(0, 1fr);
+        gap: 20px;
       }
       .tasks-sidebar {
         position: sticky;
-        top: 82px;
+        top: 84px;
       }
       .tasks-sidebar .stats-row {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-    }
-
-    @media (min-width: 860px) {
       .focus-grid {
-        grid-template-columns: minmax(320px, 410px) minmax(0, 1fr);
-        gap: 18px;
+        grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+        gap: 20px;
       }
       .focus-grid > .focus-card {
         position: sticky;
-        top: 82px;
+        top: 84px;
       }
     }
 
+    /* Large Desktops / Ultrawide */
+    @media (min-width: 1400px) {
+      .app-shell {
+        max-width: 1440px;
+      }
+      .tasks-grid {
+        grid-template-columns: 360px minmax(0, 1fr);
+        gap: 24px;
+      }
+      .focus-grid {
+        grid-template-columns: 440px minmax(0, 1fr);
+        gap: 24px;
+      }
+    }
+
+    /* Smart TVs / 10-foot Displays */
+    @media (min-width: 1750px) {
+      html {
+        font-size: 19px;
+      }
+      .app-shell {
+        max-width: 1720px;
+        padding: 28px 44px 72px;
+      }
+      .tasks-grid {
+        grid-template-columns: 400px minmax(0, 1fr);
+        gap: 28px;
+      }
+      .focus-grid {
+        grid-template-columns: 480px minmax(0, 1fr);
+        gap: 28px;
+      }
+      .ring-wrap {
+        width: 280px;
+        height: 280px;
+      }
+      .btn, .input, .select, .tab-btn {
+        min-height: 52px;
+      }
+    }
+
+    /* Narrow Phones */
     @media (max-width: 640px) {
       .chip-rail {
         flex-wrap: nowrap;
@@ -862,6 +1154,14 @@
         padding: 4px;
       }
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -870,7 +1170,7 @@
       <div class="brand-group">
         <div class="brand-mark">T</div>
         <span class="brand-title">Tallygrid</span>
-        <span class="sync-badge" id="syncBadge">Cloud Sync</span>
+        <span class="sync-badge" id="syncBadge"><span class="sync-dot"></span>Synced</span>
       </div>
 
       <div class="topbar-actions">
@@ -882,6 +1182,8 @@
         >
           GitHub
         </a>
+        <button id="topSearchToggleBtn" class="icon-btn hidden" type="button" title="Toggle Search" aria-label="Toggle Search">&#128269;</button>
+        <button id="topNotifyBtn" class="icon-btn hidden" type="button" title="Notifications &amp; Reminders" aria-label="Notifications and Reminders">&#128276;</button>
         <button id="accountTriggerBtn" class="avatar-btn hidden" type="button">
           <span class="avatar-circle" id="topAvatar">T</span>
           <span id="topUserName" style="font-size:13px;font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Account</span>
@@ -889,7 +1191,10 @@
       </div>
     </header>
 
-    <div id="globalNotice" class="notice-banner hidden"></div>
+    <div id="globalNotice" class="notice-banner hidden">
+      <span id="globalNoticeText"></span>
+      <button id="globalNoticeCloseBtn" class="notice-close" type="button" aria-label="Dismiss notice">&times;</button>
+    </div>
 
     <!-- Auth View -->
     <section id="authView" class="auth-wrapper">
@@ -902,14 +1207,12 @@
         </div>
         <h1 class="auth-headline">Master your momentum in Tallygrid.</h1>
         <p class="auth-desc">
-          Sign in with your Google account to view and manage your synced tasks, custom lists,
-          focus sessions, and 6-digit PIN lock directly in your web browser.
+          Sign in with your Google account to manage cloud-synced tasks, custom lists,
+          subtasks, recurring schedules, reminders, focus sessions, and your 6-digit account PIN across phones, tablets, laptops, and TVs.
         </p>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;">
-          <button id="googleSignInBtn" class="btn btn-primary" type="button" style="width:100%;min-height:48px;">
-            Sign in with Google
-          </button>
-        </div>
+        <button id="googleSignInBtn" class="btn btn-primary" type="button" style="width:100%;min-height:48px;">
+          Sign in with Google
+        </button>
         <p id="envHintText" class="auth-desc" style="font-size:12px;">
           All tasks and security settings are isolated to your signed-in Google account.
         </p>
@@ -918,7 +1221,7 @@
 
     <!-- Checking Security View -->
     <section id="checkingPinView" class="card pin-screen hidden">
-      <div class="pin-lock-icon">...</div>
+      <div class="pin-lock-icon">&#8987;</div>
       <h2 class="pin-title">Checking account security…</h2>
       <p class="pin-subtitle">Verifying your Tallygrid cloud security settings.</p>
     </section>
@@ -937,9 +1240,9 @@
 
     <!-- Main Unlocked Workspace -->
     <section id="workspaceView" class="hidden">
-      <div class="tabs-bar">
-        <button id="tabTasksBtn" class="tab-btn active" type="button">Tasks</button>
-        <button id="tabFocusBtn" class="tab-btn" type="button">Focus Stopwatch</button>
+      <div class="tabs-bar" role="tablist">
+        <button id="tabTasksBtn" class="tab-btn active" type="button" role="tab" aria-selected="true">Tasks</button>
+        <button id="tabFocusBtn" class="tab-btn" type="button" role="tab" aria-selected="false">Focus Stopwatch</button>
       </div>
 
       <!-- Tasks Panel -->
@@ -950,6 +1253,9 @@
               <div>
                 <div style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:0.05em;">Daily Momentum</div>
                 <div id="momentumSummary" style="font-size:20px;font-weight:700;margin-top:4px;color:#FFFFFF;">Ready for liftoff</div>
+              </div>
+              <div class="momentum-bar-track">
+                <div id="momentumProgressFill" class="momentum-bar-fill"></div>
               </div>
               <div class="stats-row">
                 <div class="stat-box"><div id="statDone" class="stat-val">0/0</div><div class="stat-lbl">Done</div></div>
@@ -964,11 +1270,21 @@
               <div id="smartFilterRow" class="chip-rail" style="margin-bottom:12px;"></div>
               <div class="sidebar-section-label">Cloud Lists</div>
               <div id="projectsRow" class="chip-rail"></div>
+              <div id="activeTagFilterWrap" class="hidden" style="margin-top:12px;">
+                <div class="sidebar-section-label">Tag Filter</div>
+                <div id="activeTagFilterRow" class="chip-rail"></div>
+              </div>
             </div>
           </aside>
 
           <main class="tasks-main">
-            <div class="controls-row">
+            <div class="quick-add-bar">
+              <input id="quickAddInput" class="input" type="text" maxlength="140" placeholder="Add a task..." />
+              <button id="quickAddBtn" class="btn btn-primary" type="button">Add</button>
+              <button id="newTaskDetailsBtn" class="btn btn-outline" type="button">Full Editor</button>
+            </div>
+
+            <div id="searchAndSortRow" class="controls-row">
               <input id="searchInput" class="input" type="search" placeholder="Search tasks, notes, or #tags..." style="flex:2;min-width:180px;" />
               <select id="sortSelect" class="select" style="flex:1;min-width:155px;">
                 <option value="SMART">Sort: Smart Order</option>
@@ -977,12 +1293,6 @@
                 <option value="RECENT">Sort: Recently Updated</option>
                 <option value="ALPHABETICAL">Sort: Alphabetical</option>
               </select>
-            </div>
-
-            <div class="quick-add-bar">
-              <input id="quickAddInput" class="input" type="text" maxlength="140" placeholder="Add a task..." />
-              <button id="quickAddBtn" class="btn btn-primary" type="button">Add</button>
-              <button id="newTaskDetailsBtn" class="btn btn-outline" type="button">Full Editor</button>
             </div>
 
             <div id="tasksFeed" class="task-list"></div>
@@ -1003,7 +1313,7 @@
                   cx="115"
                   cy="115"
                   r="98"
-                  stroke="#2EE6A6"
+                  stroke="#4F8BFF"
                   stroke-width="14"
                   stroke-linecap="round"
                   fill="none"
@@ -1011,6 +1321,22 @@
                   stroke-dashoffset="615.75"
                   transform="rotate(-90 115 115)"
                 ></circle>
+                <circle
+                  id="focusOvertimeArc"
+                  cx="115"
+                  cy="115"
+                  r="82"
+                  stroke="#2EE6A6"
+                  stroke-width="8"
+                  stroke-linecap="round"
+                  fill="none"
+                  stroke-dasharray="515.22"
+                  stroke-dashoffset="515.22"
+                  transform="rotate(-90 115 115)"
+                  class="hidden"
+                ></circle>
+                <circle id="focusMarkerOuter" cx="115" cy="17" r="7" fill="#2EE6A6" class="hidden"></circle>
+                <circle id="focusMarkerInner" cx="115" cy="17" r="3" fill="#222B3E" class="hidden"></circle>
               </svg>
               <div class="ring-center">
                 <div id="stopwatchClock" class="stopwatch-time">00:00</div>
@@ -1018,8 +1344,15 @@
               </div>
             </div>
 
-            <div class="progress-track">
-              <div id="stopwatchBar" class="progress-fill"></div>
+            <div style="width:100%;max-width:440px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;color:var(--text-muted);">
+                <span id="focusTargetLabel">Target: 25m</span>
+                <span id="focusCueStatusLabel">Select a task</span>
+              </div>
+              <div class="progress-track">
+                <div id="stopwatchBar" class="progress-fill"></div>
+                <div id="stopwatchTargetTick" class="target-tick hidden" style="left:100%;"></div>
+              </div>
             </div>
 
             <div id="focusSelectedTaskHint" style="font-size:14px;color:var(--text-muted);">
@@ -1028,13 +1361,16 @@
 
             <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%;">
               <button id="focusToggleBtn" class="btn btn-primary" type="button" style="flex:1 1 150px;">Start Stopwatch</button>
-              <button id="focusFinishBtn" class="btn btn-outline" type="button" style="flex:1 1 130px;">Finish &amp; Log</button>
+              <button id="focusFinishBtn" class="btn btn-outline hidden" type="button" style="flex:1 1 130px;">Finish &amp; Log</button>
               <button id="focusResetBtn" class="btn btn-outline" type="button">Reset</button>
             </div>
           </div>
 
           <div class="card">
-            <div style="font-size:15px;font-weight:700;margin-bottom:10px;">Select Task to Focus</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <span style="font-size:15px;font-weight:700;">Link Cloud Task</span>
+              <button id="clearFocusTaskBtn" class="pill hidden" type="button">Clear</button>
+            </div>
             <div id="focusTaskPicker" class="task-list"></div>
           </div>
         </div>
@@ -1047,26 +1383,57 @@
     <div class="modal-panel">
       <div class="modal-header">
         <h3 id="taskModalTitle" class="modal-title">New Task</h3>
-        <button id="closeTaskModalBtn" class="icon-btn" type="button">&times;</button>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="pushTaskNowBtn" class="icon-btn hidden" type="button" title="Send push reminder now">&#128276;</button>
+          <button id="editPinBtn" class="icon-btn" type="button" title="Pin task">&#9734;</button>
+          <button id="deleteTaskBtn" class="icon-btn hidden" type="button" title="Delete task" style="color:var(--urgent);">&#128465;</button>
+          <button id="closeTaskModalBtn" class="icon-btn" type="button">&times;</button>
+        </div>
       </div>
+
       <div>
         <label class="field-label" for="editTitle">Task title</label>
         <input id="editTitle" class="input" type="text" maxlength="140" placeholder="What needs your focus?" />
       </div>
+
+      <div>
+        <div class="field-label">Priority</div>
+        <div id="editPriorityRow" class="chip-row"></div>
+      </div>
+
+      <div>
+        <div class="field-label">Due Date &amp; Time</div>
+        <div id="editDuePresetRow" class="chip-row" style="margin-bottom:8px;"></div>
+        <input id="editDueDate" class="input" type="date" />
+        <div id="editDueTimeSection" class="hidden" style="margin-top:8px;">
+          <div id="editTimePresetRow" class="chip-row" style="margin-bottom:8px;"></div>
+          <div class="field-label">Task Reminder Timing</div>
+          <div id="editReminderLeadRow" class="chip-row"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="editFocusGoal">Focus Goal</label>
+          <select id="editFocusGoal" class="select">
+            <option value="15">15 min</option>
+            <option value="25">25 min</option>
+            <option value="45">45 min</option>
+            <option value="60">60 min</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="editProject">Cloud List</label>
+          <select id="editProject" class="select"></select>
+        </div>
+      </div>
+
       <div>
         <label class="field-label" for="editNotes">Notes</label>
         <textarea id="editNotes" class="textarea" rows="3" maxlength="2000" placeholder="Links, context, or details..."></textarea>
       </div>
+
       <div class="grid-2">
-        <div>
-          <label class="field-label" for="editPriority">Priority</label>
-          <select id="editPriority" class="select">
-            <option value="LOW">Low</option>
-            <option value="MEDIUM">Medium</option>
-            <option value="HIGH">High</option>
-            <option value="URGENT">Urgent</option>
-          </select>
-        </div>
         <div>
           <label class="field-label" for="editRecurrence">Recurrence</label>
           <select id="editRecurrence" class="select">
@@ -1076,42 +1443,41 @@
             <option value="MONTHLY">Monthly</option>
           </select>
         </div>
-      </div>
-      <div class="grid-2">
         <div>
-          <label class="field-label" for="editDueDate">Due Date</label>
-          <input id="editDueDate" class="input" type="date" />
-        </div>
-        <div>
-          <label class="field-label" for="editProject">Cloud List</label>
-          <select id="editProject" class="select"></select>
+          <div class="field-label">Estimated Focus Sessions</div>
+          <div style="display:flex;align-items:center;gap:10px;min-height:44px;">
+            <button id="estMinusBtn" class="icon-btn" type="button">-</button>
+            <span id="estSessionsVal" style="font-weight:700;min-width:24px;text-align:center;">1</span>
+            <button id="estPlusBtn" class="icon-btn" type="button">+</button>
+          </div>
         </div>
       </div>
-      <div class="grid-2">
-        <div>
-          <label class="field-label" for="editFocusGoal">Focus Goal (minutes)</label>
-          <select id="editFocusGoal" class="select">
-            <option value="15">15 min</option>
-            <option value="25">25 min</option>
-            <option value="45">45 min</option>
-            <option value="60">60 min</option>
-          </select>
-        </div>
-        <div>
-          <label class="field-label" for="editTags">Tags (comma separated)</label>
-          <input id="editTags" class="input" type="text" placeholder="e.g. deep-work, launch" />
+
+      <div>
+        <div class="field-label" id="subtasksCountLabel">Subtasks (0/20)</div>
+        <div id="editSubtasksList" class="task-list" style="margin-bottom:8px;"></div>
+        <div style="display:flex;gap:8px;">
+          <input id="newSubtaskInput" class="input" type="text" maxlength="120" placeholder="Add a subtask..." />
+          <button id="addSubtaskBtn" class="btn btn-outline" type="button">Add</button>
         </div>
       </div>
-      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
-        <button id="deleteTaskBtn" class="btn btn-danger hidden" type="button">Delete</button>
-        <button id="saveTaskBtn" class="btn btn-primary" type="button" style="flex:1;">Save Task</button>
+
+      <div>
+        <div class="field-label" id="tagsCountLabel">Tags (0/8)</div>
+        <div id="editTagsRow" class="chip-row" style="margin-bottom:8px;"></div>
+        <div style="display:flex;gap:8px;">
+          <input id="newTagInput" class="input" type="text" maxlength="30" placeholder="Add tag..." />
+          <button id="addTagBtn" class="btn btn-outline" type="button">Add</button>
+        </div>
       </div>
+
+      <button id="saveTaskBtn" class="btn btn-primary" type="button" style="width:100%;">Save Task</button>
     </div>
   </div>
 
   <!-- Create List Modal -->
   <div id="projectModal" class="modal-backdrop hidden">
-    <div class="modal-panel">
+    <div class="modal-panel" style="max-width:440px;">
       <div class="modal-header">
         <h3 class="modal-title">Create Cloud List</h3>
         <button id="closeProjectModalBtn" class="icon-btn" type="button">&times;</button>
@@ -1121,32 +1487,80 @@
         <input id="newProjectName" class="input" type="text" maxlength="50" placeholder="e.g. Product Launch" />
       </div>
       <div>
-        <label class="field-label" for="newProjectColor">Accent color</label>
-        <select id="newProjectColor" class="select">
-          <option value="#2EE6A6">Electric Mint</option>
-          <option value="#4F8BFF">Cobalt Blue</option>
-          <option value="#9C7BFF">Violet Pulse</option>
-          <option value="#FF8A4C">Amber Orange</option>
-          <option value="#FF5C77">Coral Red</option>
-        </select>
+        <div class="field-label">Color</div>
+        <div id="projectColorSwatches" class="swatch-row"></div>
+      </div>
+      <div>
+        <div class="field-label">Icon</div>
+        <div id="projectIconRow" class="chip-row"></div>
       </div>
       <button id="createProjectBtn" class="btn btn-primary" type="button">Create List</button>
     </div>
   </div>
 
+  <!-- Notifications & Reminders Modal -->
+  <div id="notificationsModal" class="modal-backdrop hidden">
+    <div class="modal-panel" style="max-width:480px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">Notifications &amp; Reminders</h3>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Browser alerts for due tasks and focus goals</div>
+        </div>
+        <button id="closeNotificationsModalBtn" class="icon-btn" type="button">&times;</button>
+      </div>
+
+      <div id="notifPermCard" class="notice-banner" style="margin-top:0;">
+        <span id="notifPermText">Checking notification permission...</span>
+        <button id="notifGrantBtn" class="btn btn-primary hidden" type="button" style="min-height:36px;padding:6px 12px;">Enable</button>
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <div style="font-weight:600;font-size:14px;">Task due reminders</div>
+          <div style="font-size:12px;color:var(--text-muted);">Alert before scheduled tasks are due</div>
+        </div>
+        <button id="togglePushSwitch" class="toggle-switch" type="button" aria-label="Toggle task due reminders"></button>
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <div style="font-weight:600;font-size:14px;">Focus goal alerts</div>
+          <div style="font-size:12px;color:var(--text-muted);">Notify when focus stopwatch reaches target</div>
+        </div>
+        <button id="toggleFocusAlertsSwitch" class="toggle-switch" type="button" aria-label="Toggle focus goal alerts"></button>
+      </div>
+
+      <div>
+        <div class="field-label">Default reminder lead time</div>
+        <div id="defaultLeadRow" class="chip-row"></div>
+      </div>
+
+      <div class="grid-2">
+        <button id="sendTestPushBtn" class="btn btn-primary" type="button">Send Push Now</button>
+        <button id="scheduleTestPushBtn" class="btn btn-outline" type="button">Test in 5s</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Account Modal -->
   <div id="accountModal" class="modal-backdrop hidden">
-    <div class="modal-panel">
+    <div class="modal-panel" style="max-width:460px;">
       <div class="modal-header">
         <h3 class="modal-title">Account &amp; Security</h3>
         <button id="closeAccountModalBtn" class="icon-btn" type="button">&times;</button>
       </div>
       <div style="display:flex;align-items:center;gap:12px;">
         <div id="modalAvatar" class="avatar-circle" style="width:48px;height:48px;font-size:18px;">T</div>
-        <div>
+        <div style="min-width:0;">
           <div id="modalUserName" style="font-weight:700;font-size:16px;">Tallygrid Member</div>
-          <div id="modalUserEmail" style="font-size:13px;color:var(--text-muted);"></div>
+          <div id="modalUserEmail" style="font-size:13px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;"></div>
         </div>
+      </div>
+
+      <div class="stats-row" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+        <div class="stat-box"><div id="acctStatTasks" class="stat-val">0</div><div class="stat-lbl">Tasks</div></div>
+        <div class="stat-box"><div id="acctStatDone" class="stat-val">0</div><div class="stat-lbl">Completed</div></div>
+        <div class="stat-box"><div id="acctStatLists" class="stat-val">0</div><div class="stat-lbl">Lists</div></div>
       </div>
 
       <div class="card" style="background:var(--surface-high);padding:14px;">
@@ -1211,11 +1625,40 @@
     };
     const FIRESTORE_DATABASE_ID = "ai-studio-android-cadence-b07230c7-2d54-4332-b9d0-7e81d38cc115";
     const FOCUS_GOALS_KEY = "tallygrid_web_focus_goals";
+    const REMINDER_PREFS_KEY = "tallygrid_web_reminder_prefs";
+    const DELIVERED_REMINDERS_KEY = "tallygrid_web_delivered_reminders";
+
+    const PROJECT_COLORS = ["#2EE6A6", "#4F8BFF", "#9C7BFF", "#FF8A4C", "#FF5C77", "#FFC145"];
+    const PROJECT_ICONS = [
+      ["folder", "Folder"],
+      ["rocket", "Launch"],
+      ["work", "Work"],
+      ["home", "Home"],
+      ["fitness", "Fitness"],
+      ["school", "Study"],
+      ["idea", "Ideas"]
+    ];
+    const PRIORITY_CONFIG = {
+      LOW: { label: "Low", weight: 0, color: "#4F8BFF" },
+      MEDIUM: { label: "Medium", weight: 1, color: "#FFC145" },
+      HIGH: { label: "High", weight: 2, color: "#FF8A4C" },
+      URGENT: { label: "Urgent", weight: 3, color: "#FF5C77" }
+    };
 
     const app = initializeApp(FIREBASE_CONFIG);
     const auth = getAuth(app);
     const db = getFirestore(app, FIRESTORE_DATABASE_ID);
 
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    const savedRem = loadJson(REMINDER_PREFS_KEY, {});
     const state = {
       user: null,
       pinResolved: false,
@@ -1231,11 +1674,34 @@
       projects: [],
       smartFilter: "ALL",
       selectedProjectId: null,
+      selectedTag: null,
+      searchVisible: true,
       searchQuery: "",
       sortOption: "SMART",
       activeTab: "TASKS",
       editingTaskId: null,
-      focusGoals: JSON.parse(localStorage.getItem(FOCUS_GOALS_KEY) || "{}"),
+      hiddenAtMs: 0,
+      focusGoals: loadJson(FOCUS_GOALS_KEY, {}),
+      reminders: {
+        pushEnabled: savedRem.pushEnabled ?? true,
+        focusAlertsEnabled: savedRem.focusAlertsEnabled ?? true,
+        defaultLeadMinutes: savedRem.defaultLeadMinutes ?? 15,
+        taskLeadOverrides: savedRem.taskLeadOverrides || {}
+      },
+      deliveredReminders: loadJson(DELIVERED_REMINDERS_KEY, {}),
+      editorDraft: {
+        priority: "MEDIUM",
+        dueAtMillis: null,
+        reminderLead: null,
+        pinned: false,
+        estimatedPomodoros: 1,
+        subtasks: [],
+        tags: []
+      },
+      newProjectDraft: {
+        colorHex: PROJECT_COLORS[0],
+        iconKey: "folder"
+      },
       stopwatch: {
         linkedTaskId: null,
         elapsedSeconds: 0,
@@ -1259,6 +1725,10 @@
 
     const $ = (id) => document.getElementById(id);
 
+    function saveReminderPrefs() {
+      localStorage.setItem(REMINDER_PREFS_KEY, JSON.stringify(state.reminders));
+    }
+
     function scheduleWorkspaceRender() {
       if (state.rafPending) return;
       state.rafPending = true;
@@ -1272,20 +1742,22 @@
       const box = $("globalNotice");
       if (!msg) {
         box.classList.add("hidden");
-        box.textContent = "";
+        $("globalNoticeText").textContent = "";
         return;
       }
-      box.textContent = msg;
+      $("globalNoticeText").textContent = msg;
       box.classList.toggle("error", isError);
       box.classList.remove("hidden");
     }
+
+    $("globalNoticeCloseBtn").addEventListener("click", () => showNotice(""));
 
     if (window.location.protocol === "file:") {
       $("envHintText").textContent =
         "Opened from local file://. Google Sign-In requires serving over https:// or http://localhost (for example: python3 -m http.server 8000).";
     }
 
-    // WebCrypto PBKDF2-HMAC-SHA256 matching PinSecurityHelper.kt
+    // WebCrypto PBKDF2-HMAC-SHA256 matching Android PinSecurityHelper.kt
     function bytesToBase64(bytes) {
       let binary = "";
       for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
@@ -1397,8 +1869,7 @@
     }
 
     function renderPinLockScreen() {
-      const email = state.user?.email || "Signed in with Google";
-      $("pinLockUserEmail").textContent = email;
+      $("pinLockUserEmail").textContent = state.user?.email || "Signed in with Google";
       const now = Date.now();
       const lockedOut = now < state.lockoutUntil;
       renderDots($("pinLockDots"), state.lockInput.length, Boolean($("pinLockError").textContent) || lockedOut);
@@ -1463,11 +1934,17 @@
 
     function syncViewsOnly() {
       const signedIn = Boolean(state.user);
+      const workspaceOpen = signedIn && state.pinResolved && (!state.pinConfig || state.unlocked);
+
       $("accountTriggerBtn").classList.toggle("hidden", !signedIn || (state.pinConfig && !state.unlocked));
+      $("topSearchToggleBtn").classList.toggle("hidden", !workspaceOpen || state.activeTab !== "TASKS");
+      $("topNotifyBtn").classList.toggle("hidden", !workspaceOpen);
+      $("topNotifyBtn").classList.toggle("active", state.reminders.pushEnabled);
+      $("topSearchToggleBtn").classList.toggle("active", state.searchVisible);
+
       $("authView").classList.toggle("hidden", signedIn);
       $("checkingPinView").classList.toggle("hidden", !(signedIn && !state.pinResolved));
       $("pinLockView").classList.toggle("hidden", !(signedIn && state.pinResolved && state.pinConfig && !state.unlocked));
-      const workspaceOpen = signedIn && state.pinResolved && (!state.pinConfig || state.unlocked);
       $("workspaceView").classList.toggle("hidden", !workspaceOpen);
 
       if (signedIn && state.user) {
@@ -1577,6 +2054,24 @@
       );
     });
 
+    // Auto-lock workspace if backgrounded > 5s (matches mobile MainActivity behavior)
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        state.hiddenAtMs = Date.now();
+      } else {
+        if (state.hiddenAtMs > 0 && Date.now() - state.hiddenAtMs > 5000 && state.pinConfig && state.unlocked) {
+          state.unlocked = false;
+          state.lockInput = "";
+          $("pinLockError").textContent = "";
+          for (const id of ["taskModal", "projectModal", "accountModal", "notificationsModal", "pinManageModal"]) {
+            $(id).classList.add("hidden");
+          }
+          syncListenersAndViews();
+        }
+        state.hiddenAtMs = 0;
+      }
+    });
+
     $("googleSignInBtn").addEventListener("click", async () => {
       showNotice("");
       const provider = new GoogleAuthProvider();
@@ -1602,6 +2097,7 @@
 
     async function doSignOut() {
       detachDataListeners();
+      stopLockoutTimer();
       if (state.unsubPin) {
         state.unsubPin();
         state.unsubPin = null;
@@ -1616,7 +2112,7 @@
       doSignOut();
     });
 
-    // Formatting & grouping helpers
+    // Date & formatting helpers
     function startOfDay(ms) {
       const d = new Date(ms);
       d.setHours(0, 0, 0, 0);
@@ -1625,7 +2121,30 @@
 
     function endOfToday() {
       const d = new Date();
-      d.setHours(23, 59, 59, 999);
+      d.setHours(20, 0, 0, 0);
+      return d.getTime();
+    }
+
+    function dayPresetMillis(daysAhead) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysAhead);
+      d.setHours(20, 0, 0, 0);
+      return d.getTime();
+    }
+
+    function isSameLocalDay(a, b) {
+      const da = new Date(a);
+      const db = new Date(b);
+      return da.getFullYear() === db.getFullYear() &&
+        da.getMonth() === db.getMonth() &&
+        da.getDate() === db.getDate();
+    }
+
+    function computeNextDueMillis(baseMillis, recurrence) {
+      const d = new Date(baseMillis || Date.now());
+      if (recurrence === "DAILY") d.setDate(d.getDate() + 1);
+      else if (recurrence === "WEEKLY") d.setDate(d.getDate() + 7);
+      else if (recurrence === "MONTHLY") d.setMonth(d.getMonth() + 1);
       return d.getTime();
     }
 
@@ -1643,23 +2162,26 @@
       return { key: dayKey, label, overdue: dayKey < todayStart };
     }
 
-    const PRIORITY_WEIGHT = { LOW: 0, MEDIUM: 1, HIGH: 2, URGENT: 3 };
-
     function sortTasks(list) {
       const opt = state.sortOption;
       return list.sort((a, b) => {
         if (Boolean(a.completed) !== Boolean(b.completed)) return a.completed ? 1 : -1;
         if (opt === "PRIORITY") {
-          return (PRIORITY_WEIGHT[b.priority] || 1) - (PRIORITY_WEIGHT[a.priority] || 1);
+          return (PRIORITY_CONFIG[b.priority]?.weight ?? 1) - (PRIORITY_CONFIG[a.priority]?.weight ?? 1);
         }
         if (opt === "DUE_DATE") {
           return (a.dueAtMillis || Number.MAX_SAFE_INTEGER) - (b.dueAtMillis || Number.MAX_SAFE_INTEGER);
+        }
+        if (opt === "RECENT") {
+          const aSec = a.updatedAt?.seconds || (typeof a.updatedAt === "number" ? a.updatedAt / 1000 : 0);
+          const bSec = b.updatedAt?.seconds || (typeof b.updatedAt === "number" ? b.updatedAt / 1000 : 0);
+          return bSec - aSec;
         }
         if (opt === "ALPHABETICAL") {
           return (a.title || "").localeCompare(b.title || "");
         }
         if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
-        const pDiff = (PRIORITY_WEIGHT[b.priority] || 1) - (PRIORITY_WEIGHT[a.priority] || 1);
+        const pDiff = (PRIORITY_CONFIG[b.priority]?.weight ?? 1) - (PRIORITY_CONFIG[a.priority]?.weight ?? 1);
         if (pDiff !== 0) return pDiff;
         return (a.dueAtMillis || Number.MAX_SAFE_INTEGER) - (b.dueAtMillis || Number.MAX_SAFE_INTEGER);
       });
@@ -1675,9 +2197,12 @@
       $("statRate").textContent = rate + "%";
       $("statFocus").textContent = focusMins + "m";
       $("statLists").textContent = String(state.projects.length);
-      $("momentumSummary").textContent = total === 0
-        ? "Ready for liftoff"
-        : done + " of " + total + " completed";
+      $("momentumSummary").textContent = total === 0 ? "Ready for liftoff" : done + " of " + total + " completed";
+      $("momentumProgressFill").style.transform = `scaleX(${total === 0 ? 0 : done / total})`;
+
+      $("searchAndSortRow").classList.toggle("hidden", !state.searchVisible && !state.searchQuery);
+      $("topSearchToggleBtn").classList.toggle("active", state.searchVisible);
+      $("topSearchToggleBtn").classList.toggle("hidden", state.activeTab !== "TASKS");
 
       // Smart filters
       const smartFilters = [
@@ -1696,27 +2221,39 @@
         btn.textContent = label;
         btn.addEventListener("click", () => {
           state.smartFilter = key;
-          renderWorkspace();
+          scheduleWorkspaceRender();
         });
         sfRow.appendChild(btn);
       }
 
-      // Projects row
+      // Cloud Lists row (with inline delete when selected, matching Android FilterChipsBar)
       const pRow = $("projectsRow");
       pRow.replaceChildren();
       for (const proj of state.projects) {
+        const isSel = state.selectedProjectId === proj.id;
         const chip = document.createElement("button");
         chip.type = "button";
-        chip.className = "pill" + (state.selectedProjectId === proj.id ? " active" : "");
+        chip.className = "pill" + (isSel ? " active" : "");
         const dot = document.createElement("span");
-        dot.style.cssText = "width:8px;height:8px;border-radius:999px;display:inline-block;";
+        dot.className = "project-dot";
         dot.style.backgroundColor = proj.colorHex || "#2EE6A6";
         const nameSpan = document.createElement("span");
         nameSpan.textContent = proj.name || "List";
         chip.append(dot, nameSpan);
+        if (isSel) {
+          const del = document.createElement("span");
+          del.className = "pill-del";
+          del.title = "Delete list";
+          del.textContent = "\u00D7";
+          del.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            deleteProject(proj);
+          });
+          chip.appendChild(del);
+        }
         chip.addEventListener("click", () => {
-          state.selectedProjectId = state.selectedProjectId === proj.id ? null : proj.id;
-          renderWorkspace();
+          state.selectedProjectId = isSel ? null : proj.id;
+          scheduleWorkspaceRender();
         });
         pRow.appendChild(chip);
       }
@@ -1724,19 +2261,42 @@
       addListBtn.type = "button";
       addListBtn.className = "pill";
       addListBtn.textContent = "+ New List";
-      addListBtn.addEventListener("click", () => {
-        $("newProjectName").value = "";
-        $("projectModal").classList.remove("hidden");
-      });
+      addListBtn.addEventListener("click", openProjectModal);
       pRow.appendChild(addListBtn);
 
+      // Selected tag chip
+      const tagWrap = $("activeTagFilterWrap");
+      const tagRow = $("activeTagFilterRow");
+      tagRow.replaceChildren();
+      if (state.selectedTag) {
+        tagWrap.classList.remove("hidden");
+        const tagChip = document.createElement("button");
+        tagChip.type = "button";
+        tagChip.className = "pill active";
+        tagChip.textContent = "#" + state.selectedTag + " \u00D7";
+        tagChip.addEventListener("click", () => {
+          state.selectedTag = null;
+          scheduleWorkspaceRender();
+        });
+        tagRow.appendChild(tagChip);
+      } else {
+        tagWrap.classList.add("hidden");
+      }
+
       // Filtered feed
-      const todayEnd = endOfToday();
+      const todayEnd = new Date();
+      todayEnd.setHours(23, 59, 59, 999);
+      const todayEndMs = todayEnd.getTime();
       const q = state.searchQuery.trim().toLowerCase();
+      const selTagLower = state.selectedTag ? state.selectedTag.toLowerCase() : null;
+
       const filtered = state.tasks.filter((task) => {
         if (state.selectedProjectId && task.projectId !== state.selectedProjectId) return false;
-        if (state.smartFilter === "TODAY" && (task.completed || !task.dueAtMillis || task.dueAtMillis > todayEnd)) return false;
-        if (state.smartFilter === "UPCOMING" && (task.completed || !task.dueAtMillis || task.dueAtMillis <= todayEnd)) return false;
+        if (selTagLower && !(Array.isArray(task.tags) && task.tags.some((t) => String(t).toLowerCase() === selTagLower))) {
+          return false;
+        }
+        if (state.smartFilter === "TODAY" && (task.completed || !task.dueAtMillis || task.dueAtMillis > todayEndMs)) return false;
+        if (state.smartFilter === "UPCOMING" && (task.completed || !task.dueAtMillis || task.dueAtMillis <= todayEndMs)) return false;
         if (state.smartFilter === "PRIORITY" && (task.completed || (task.priority !== "HIGH" && task.priority !== "URGENT"))) return false;
         if (state.smartFilter === "COMPLETED" && !task.completed) return false;
         if (q) {
@@ -1764,14 +2324,17 @@
         }
         const ordered = Array.from(groups.values()).sort((a, b) => a.info.key - b.info.key);
         for (const grp of ordered) {
-          const hdr = document.createElement("div");
           const hasActiveOverdue = grp.items.some((t) => !t.completed && grp.info.overdue);
+          const hdr = document.createElement("div");
           hdr.className = "date-heading" + (hasActiveOverdue ? " overdue" : "");
-          const left = document.createElement("span");
-          left.textContent = grp.info.label;
-          const right = document.createElement("span");
-          right.textContent = String(grp.items.length);
-          hdr.append(left, right);
+          const lbl = document.createElement("span");
+          lbl.textContent = grp.info.label;
+          const line = document.createElement("span");
+          line.className = "date-count";
+          line.textContent = String(grp.items.length);
+          const divider = document.createElement("span");
+          divider.className = "date-heading-line";
+          hdr.append(lbl, divider, line);
           feed.appendChild(hdr);
           for (const task of sortTasks(grp.items)) {
             feed.appendChild(buildTaskRow(task));
@@ -1788,16 +2351,20 @@
 
     function buildTaskRow(task) {
       const row = document.createElement("div");
-      row.className = "task-row";
+      row.className = "task-row" + (task.pinned && !task.completed ? " pinned" : "");
 
+      const pColor = PRIORITY_CONFIG[task.priority]?.color || "#FFC145";
       const check = document.createElement("button");
       check.type = "button";
       check.className = "check-btn" + (task.completed ? " done" : "");
+      check.style.borderColor = pColor;
       check.textContent = task.completed ? "\u2713" : "";
       check.title = task.completed ? "Mark incomplete" : "Mark complete";
+      check.setAttribute("aria-label", check.title);
       check.addEventListener("click", () => toggleTaskCompletion(task));
 
-      const main = document.createElement("div");
+      const main = document.createElement("button");
+      main.type = "button";
       main.className = "task-main";
       main.addEventListener("click", () => openTaskModal(task));
 
@@ -1805,36 +2372,57 @@
       title.className = "task-title" + (task.completed ? " done" : "");
       title.textContent = task.title || "";
 
-      const parts = [];
-      if (task.priority && task.priority !== "MEDIUM") parts.push(task.priority);
+      const meta = document.createElement("div");
       const proj = state.projects.find((p) => p.id === task.projectId);
+      if (proj) {
+        const pdot = document.createElement("span");
+        pdot.className = "project-dot";
+        pdot.style.backgroundColor = proj.colorHex || "#2EE6A6";
+        meta.appendChild(pdot);
+      }
+
+      const parts = [];
+      if (task.priority && task.priority !== "MEDIUM") parts.push(PRIORITY_CONFIG[task.priority]?.label || task.priority);
       if (proj) parts.push(proj.name);
       let overdue = false;
       if (task.dueAtMillis) {
         const info = dateHeadingFor(task.dueAtMillis);
         overdue = info.overdue && !task.completed;
-        parts.push(overdue ? "Overdue (" + info.label + ")" : info.label);
+        const timeStr = new Date(task.dueAtMillis).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+        parts.push((overdue ? "Overdue (" + info.label : info.label) + " · " + timeStr + (overdue ? ")" : ""));
       }
-      if (task.recurrence && task.recurrence !== "NONE") parts.push(task.recurrence);
+      if (task.recurrence && task.recurrence !== "NONE") parts.push(task.recurrence.toLowerCase());
+      if (Array.isArray(task.subtasks) && task.subtasks.length > 0) {
+        const doneSub = task.subtasks.filter((s) => s.done).length;
+        parts.push(doneSub + "/" + task.subtasks.length + " subtasks");
+      }
       if (task.focusMinutes > 0) parts.push(task.focusMinutes + "m focus");
-      if (Array.isArray(task.tags) && task.tags.length > 0) parts.push("#" + task.tags[0]);
-
-      const meta = document.createElement("div");
       meta.className = "task-meta" + (overdue ? " overdue" : "");
-      meta.textContent = parts.join(" · ");
+      if (parts.length > 0) {
+        const txt = document.createElement("span");
+        txt.textContent = parts.join(" · ");
+        meta.appendChild(txt);
+      }
 
-      main.append(title, meta);
+      if (Array.isArray(task.tags) && task.tags.length > 0) {
+        for (const tag of task.tags.slice(0, 2)) {
+          const tagSpan = document.createElement("span");
+          tagSpan.style.color = "var(--primary)";
+          tagSpan.textContent = "#" + tag;
+          tagSpan.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            state.selectedTag = state.selectedTag === tag ? null : tag;
+            scheduleWorkspaceRender();
+          });
+          meta.appendChild(tagSpan);
+        }
+      }
+
+      main.appendChild(title);
+      if (meta.childNodes.length > 0) main.appendChild(meta);
 
       const actions = document.createElement("div");
       actions.className = "task-actions";
-
-      const pinBtn = document.createElement("button");
-      pinBtn.type = "button";
-      pinBtn.className = "icon-btn" + (task.pinned ? " active" : "");
-      pinBtn.textContent = "\u2605";
-      pinBtn.title = "Pin task";
-      pinBtn.addEventListener("click", () => toggleTaskPinned(task));
-      actions.appendChild(pinBtn);
 
       if (!task.completed) {
         const focusBtn = document.createElement("button");
@@ -1842,6 +2430,7 @@
         focusBtn.className = "icon-btn";
         focusBtn.textContent = "\u25B6";
         focusBtn.title = "Focus on task";
+        focusBtn.setAttribute("aria-label", "Focus on task");
         focusBtn.addEventListener("click", () => {
           selectFocusTask(task.id);
           switchTab("FOCUS");
@@ -1849,15 +2438,30 @@
         actions.appendChild(focusBtn);
       }
 
+      const pinBtn = document.createElement("button");
+      pinBtn.type = "button";
+      pinBtn.className = "icon-btn" + (task.pinned ? " active" : "");
+      pinBtn.textContent = task.pinned ? "\u2605" : "\u2606";
+      pinBtn.title = "Pin task";
+      pinBtn.setAttribute("aria-label", "Pin task");
+      pinBtn.addEventListener("click", () => toggleTaskPinned(task));
+      actions.appendChild(pinBtn);
+
       row.append(check, main, actions);
       return row;
     }
 
-    // Firestore Task & List CRUD matching firestore.rules (optimistic local updates for 0ms latency)
+    // Firestore Task & List CRUD matching firestore.rules + recurring scheduling
     async function createTaskPayload(fields) {
       const uid = state.user?.uid;
       if (!uid) return;
       const newRef = doc(collection(db, "users", uid, "tasks"));
+      const cleanSubtasks = (fields.subtasks || []).slice(0, 20).map((s, idx) => ({
+        id: String(s.id || ("sub_" + Date.now() + "_" + idx)).slice(0, 64),
+        title: String(s.title || "").trim().slice(0, 120),
+        done: Boolean(s.done)
+      })).filter((s) => s.title.length > 0);
+      const cleanTags = (fields.tags || []).map((t) => String(t).trim().slice(0, 30)).filter(Boolean).slice(0, 8);
       const base = {
         userId: uid,
         title: fields.title.trim().slice(0, 140),
@@ -1866,16 +2470,15 @@
         pinned: Boolean(fields.pinned),
         priority: fields.priority || "MEDIUM",
         recurrence: fields.recurrence || "NONE",
-        tags: fields.tags || [],
-        subtasks: fields.subtasks || [],
-        estimatedPomodoros: 1,
-        completedPomodoros: 0,
-        focusMinutes: 0
+        tags: cleanTags,
+        subtasks: cleanSubtasks,
+        estimatedPomodoros: Math.max(0, Math.min(20, Number(fields.estimatedPomodoros ?? 1))),
+        completedPomodoros: Math.max(0, Math.min(500, Number(fields.completedPomodoros ?? 0))),
+        focusMinutes: Math.max(0, Math.min(50000, Number(fields.focusMinutes ?? 0)))
       };
       if (fields.projectId) base.projectId = fields.projectId;
       if (fields.dueAtMillis) base.dueAtMillis = fields.dueAtMillis;
 
-      // Optimistically insert into local state
       const optimisticTask = { id: newRef.id, ...base, createdAt: Date.now(), updatedAt: Date.now() };
       state.tasks = [optimisticTask, ...state.tasks];
       scheduleWorkspaceRender();
@@ -1934,6 +2537,25 @@
           completedAtMillis: next ? nextCompletedAt : deleteField(),
           updatedAt: serverTimestamp()
         });
+
+        // Recurring task auto-scheduling matching Android CadenceRepository.kt
+        if (next && task.recurrence && task.recurrence !== "NONE") {
+          const nextDue = computeNextDueMillis(task.dueAtMillis || Date.now(), task.recurrence);
+          await createTaskPayload({
+            title: task.title,
+            notes: task.notes || "",
+            completed: false,
+            pinned: Boolean(task.pinned),
+            priority: task.priority || "MEDIUM",
+            recurrence: task.recurrence,
+            projectId: task.projectId || null,
+            dueAtMillis: nextDue,
+            tags: task.tags || [],
+            subtasks: (task.subtasks || []).map((s) => ({ ...s, done: false })),
+            estimatedPomodoros: task.estimatedPomodoros ?? 1
+          });
+          showNotice("Next " + task.recurrence.toLowerCase() + " task scheduled.");
+        }
       } catch (err) {
         task.completed = prevCompleted;
         if (prevCompletedAt !== undefined) task.completedAtMillis = prevCompletedAt;
@@ -1962,30 +2584,191 @@
       }
     }
 
+    async function deleteProject(proj) {
+      const uid = state.user?.uid;
+      if (!uid || !proj?.id) return;
+      const prevProjects = state.projects;
+      if (state.selectedProjectId === proj.id) state.selectedProjectId = null;
+      state.projects = state.projects.filter((p) => p.id !== proj.id);
+      scheduleWorkspaceRender();
+      try {
+        await deleteDoc(doc(db, "users", uid, "projects", proj.id));
+        showNotice("Deleted list \"" + proj.name + "\"");
+      } catch (err) {
+        state.projects = prevProjects;
+        scheduleWorkspaceRender();
+        showNotice("Failed to delete list: " + err.message, true);
+      }
+    }
+
+    // Task Editor Modal Helpers
+    function renderEditorControls() {
+      const d = state.editorDraft;
+
+      // Pin button
+      const pinBtn = $("editPinBtn");
+      pinBtn.classList.toggle("active", d.pinned);
+      pinBtn.textContent = d.pinned ? "\u2605" : "\u2606";
+
+      // Priority pills
+      const pRow = $("editPriorityRow");
+      pRow.replaceChildren();
+      for (const [key, cfg] of Object.entries(PRIORITY_CONFIG)) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pill" + (d.priority === key ? " active" : "");
+        const dot = document.createElement("span");
+        dot.className = "project-dot";
+        dot.style.backgroundColor = cfg.color;
+        const lbl = document.createElement("span");
+        lbl.textContent = cfg.label;
+        btn.append(dot, lbl);
+        btn.addEventListener("click", () => {
+          d.priority = key;
+          renderEditorControls();
+        });
+        pRow.appendChild(btn);
+      }
+
+      // Due date presets + date input sync
+      const todayMs = dayPresetMillis(0);
+      const tomorrowMs = dayPresetMillis(1);
+      const dueRow = $("editDuePresetRow");
+      dueRow.replaceChildren();
+      const presets = [
+        ["Today", d.dueAtMillis != null && isSameLocalDay(d.dueAtMillis, todayMs), () => { d.dueAtMillis = todayMs; }],
+        ["Tomorrow", d.dueAtMillis != null && isSameLocalDay(d.dueAtMillis, tomorrowMs), () => { d.dueAtMillis = tomorrowMs; }],
+        ["In 1m", false, () => { d.dueAtMillis = Date.now() + 60000; }]
+      ];
+      if (d.dueAtMillis != null) {
+        presets.push(["Clear", false, () => { d.dueAtMillis = null; }]);
+      }
+      for (const [lbl, sel, handler] of presets) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "pill" + (sel ? " active" : "");
+        b.textContent = lbl;
+        b.addEventListener("click", () => {
+          handler();
+          renderEditorControls();
+        });
+        dueRow.appendChild(b);
+      }
+
+      if (d.dueAtMillis) {
+        const dt = new Date(d.dueAtMillis);
+        $("editDueDate").value = dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+        $("editDueTimeSection").classList.remove("hidden");
+
+        const timeRow = $("editTimePresetRow");
+        timeRow.replaceChildren();
+        const curHr = dt.getHours();
+        for (const [hr, label] of [[9, "9:00 AM"], [13, "1:00 PM"], [18, "6:00 PM"], [20, "8:00 PM"]]) {
+          const tb = document.createElement("button");
+          tb.type = "button";
+          tb.className = "pill" + (curHr === hr ? " active" : "");
+          tb.textContent = label;
+          tb.addEventListener("click", () => {
+            const next = new Date(d.dueAtMillis);
+            next.setHours(hr, 0, 0, 0);
+            d.dueAtMillis = next.getTime();
+            renderEditorControls();
+          });
+          timeRow.appendChild(tb);
+        }
+
+        const leadRow = $("editReminderLeadRow");
+        leadRow.replaceChildren();
+        for (const [leadVal, leadLbl] of [[null, "Default"], [0, "At time"], [15, "15m before"], [60, "1h before"], [-1, "Off"]]) {
+          const lb = document.createElement("button");
+          lb.type = "button";
+          lb.className = "pill" + (d.reminderLead === leadVal ? " active" : "");
+          lb.textContent = leadLbl;
+          lb.addEventListener("click", () => {
+            d.reminderLead = leadVal;
+            renderEditorControls();
+          });
+          leadRow.appendChild(lb);
+        }
+      } else {
+        $("editDueDate").value = "";
+        $("editDueTimeSection").classList.add("hidden");
+      }
+
+      $("estSessionsVal").textContent = String(d.estimatedPomodoros);
+
+      // Subtasks
+      $("subtasksCountLabel").textContent = `Subtasks (${d.subtasks.length}/20)`;
+      const subList = $("editSubtasksList");
+      subList.replaceChildren();
+      d.subtasks.forEach((sub, idx) => {
+        const srow = document.createElement("div");
+        srow.className = "subtask-row";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = Boolean(sub.done);
+        cb.style.cssText = "width:18px;height:18px;accent-color:var(--primary);";
+        cb.addEventListener("change", () => {
+          sub.done = cb.checked;
+          txt.classList.toggle("done", sub.done);
+        });
+        const txt = document.createElement("span");
+        txt.className = "subtask-text" + (sub.done ? " done" : "");
+        txt.textContent = sub.title;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "pill-del";
+        rm.textContent = "\u00D7";
+        rm.addEventListener("click", () => {
+          d.subtasks.splice(idx, 1);
+          renderEditorControls();
+        });
+        srow.append(cb, txt, rm);
+        subList.appendChild(srow);
+      });
+
+      // Tags
+      $("tagsCountLabel").textContent = `Tags (${d.tags.length}/8)`;
+      const tRow = $("editTagsRow");
+      tRow.replaceChildren();
+      d.tags.forEach((tag, idx) => {
+        const tc = document.createElement("button");
+        tc.type = "button";
+        tc.className = "pill active";
+        tc.textContent = "#" + tag + " \u00D7";
+        tc.addEventListener("click", () => {
+          d.tags.splice(idx, 1);
+          renderEditorControls();
+        });
+        tRow.appendChild(tc);
+      });
+    }
+
     function openTaskModal(task = null) {
       state.editingTaskId = task ? task.id : null;
       $("taskModalTitle").textContent = task ? "Edit Task" : "New Task";
       $("editTitle").value = task ? (task.title || "") : $("quickAddInput").value;
       $("editNotes").value = task ? (task.notes || "") : "";
-      $("editPriority").value = task ? (task.priority || "MEDIUM") : "MEDIUM";
       $("editRecurrence").value = task ? (task.recurrence || "NONE") : "NONE";
-      if (task?.dueAtMillis) {
-        const d = new Date(task.dueAtMillis);
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, "0");
-        const dd = String(d.getDate()).padStart(2, "0");
-        $("editDueDate").value = yyyy + "-" + mm + "-" + dd;
-      } else {
-        $("editDueDate").value = "";
-      }
-      $("editTags").value = task && Array.isArray(task.tags) ? task.tags.join(", ") : "";
       $("editFocusGoal").value = String(task ? (state.focusGoals[task.id] || 25) : 25);
+
+      state.editorDraft = {
+        priority: task ? (task.priority || "MEDIUM") : "MEDIUM",
+        dueAtMillis: task?.dueAtMillis || null,
+        reminderLead: task && Object.prototype.hasOwnProperty.call(state.reminders.taskLeadOverrides, task.id)
+          ? state.reminders.taskLeadOverrides[task.id]
+          : null,
+        pinned: Boolean(task?.pinned),
+        estimatedPomodoros: task ? Number(task.estimatedPomodoros ?? 1) : 1,
+        subtasks: task && Array.isArray(task.subtasks) ? task.subtasks.map((s) => ({ ...s })) : [],
+        tags: task && Array.isArray(task.tags) ? [...task.tags] : []
+      };
 
       const projSel = $("editProject");
       projSel.replaceChildren();
       const noneOpt = document.createElement("option");
       noneOpt.value = "";
-      noneOpt.textContent = "No List";
+      noneOpt.textContent = "Inbox (No List)";
       projSel.appendChild(noneOpt);
       for (const p of state.projects) {
         const opt = document.createElement("option");
@@ -1994,9 +2777,88 @@
         projSel.appendChild(opt);
       }
       projSel.value = task?.projectId || state.selectedProjectId || "";
+
+      $("newSubtaskInput").value = "";
+      $("newTagInput").value = "";
       $("deleteTaskBtn").classList.toggle("hidden", !task);
+      $("pushTaskNowBtn").classList.toggle("hidden", !task);
+      renderEditorControls();
       $("taskModal").classList.remove("hidden");
     }
+
+    $("editPinBtn").addEventListener("click", () => {
+      state.editorDraft.pinned = !state.editorDraft.pinned;
+      renderEditorControls();
+    });
+    $("editDueDate").addEventListener("change", (e) => {
+      const val = e.target.value;
+      if (!val) {
+        state.editorDraft.dueAtMillis = null;
+      } else {
+        const existing = state.editorDraft.dueAtMillis ? new Date(state.editorDraft.dueAtMillis) : null;
+        const parsed = new Date(val + "T00:00:00");
+        if (!Number.isNaN(parsed.getTime())) {
+          parsed.setHours(existing ? existing.getHours() : 20, existing ? existing.getMinutes() : 0, 0, 0);
+          state.editorDraft.dueAtMillis = parsed.getTime();
+        }
+      }
+      renderEditorControls();
+    });
+    $("estMinusBtn").addEventListener("click", () => {
+      if (state.editorDraft.estimatedPomodoros > 0) {
+        state.editorDraft.estimatedPomodoros -= 1;
+        renderEditorControls();
+      }
+    });
+    $("estPlusBtn").addEventListener("click", () => {
+      if (state.editorDraft.estimatedPomodoros < 20) {
+        state.editorDraft.estimatedPomodoros += 1;
+        renderEditorControls();
+      }
+    });
+
+    function addSubtaskFromInput() {
+      const txt = $("newSubtaskInput").value.trim().slice(0, 120);
+      if (!txt || state.editorDraft.subtasks.length >= 20) return;
+      state.editorDraft.subtasks.push({
+        id: "sub_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
+        title: txt,
+        done: false
+      });
+      $("newSubtaskInput").value = "";
+      renderEditorControls();
+    }
+    $("addSubtaskBtn").addEventListener("click", addSubtaskFromInput);
+    $("newSubtaskInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addSubtaskFromInput();
+      }
+    });
+
+    function addTagFromInput() {
+      const clean = $("newTagInput").value.trim().replace(/^#+/, "").replace(/\s+/g, "-").slice(0, 30);
+      if (!clean || state.editorDraft.tags.length >= 8) return;
+      if (!state.editorDraft.tags.some((t) => t.toLowerCase() === clean.toLowerCase())) {
+        state.editorDraft.tags.push(clean);
+      }
+      $("newTagInput").value = "";
+      renderEditorControls();
+    }
+    $("addTagBtn").addEventListener("click", addTagFromInput);
+    $("newTagInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addTagFromInput();
+      }
+    });
+
+    $("pushTaskNowBtn").addEventListener("click", () => {
+      const task = state.tasks.find((t) => t.id === state.editingTaskId);
+      if (!task) return;
+      fireWebPush(task.title, task.notes || "Reminder from your Tallygrid workspace");
+      showNotice("Push alert sent for \"" + task.title + "\"");
+    });
 
     $("newTaskDetailsBtn").addEventListener("click", () => openTaskModal(null));
     $("closeTaskModalBtn").addEventListener("click", () => $("taskModal").classList.add("hidden"));
@@ -2005,22 +2867,11 @@
       const uid = state.user?.uid;
       const title = $("editTitle").value.trim();
       if (!uid || !title) return;
-      const dueStr = $("editDueDate").value;
-      let dueAtMillis = null;
-      if (dueStr) {
-        const parsed = new Date(dueStr + "T17:00:00");
-        if (!Number.isNaN(parsed.getTime())) dueAtMillis = parsed.getTime();
-      }
-      const tags = $("editTags").value
-        .split(",")
-        .map((s) => s.trim().slice(0, 30))
-        .filter(Boolean)
-        .slice(0, 8);
       const goalMins = Number($("editFocusGoal").value) || 25;
       const projectId = $("editProject").value || null;
       const notes = $("editNotes").value.trim().slice(0, 2000);
-      const priority = $("editPriority").value;
       const recurrence = $("editRecurrence").value;
+      const d = state.editorDraft;
 
       $("taskModal").classList.add("hidden");
 
@@ -2030,31 +2881,48 @@
           const newId = await createTaskPayload({
             title,
             notes,
-            priority,
+            priority: d.priority,
+            pinned: d.pinned,
             recurrence,
             projectId,
-            dueAtMillis,
-            tags
+            dueAtMillis: d.dueAtMillis,
+            tags: d.tags,
+            subtasks: d.subtasks,
+            estimatedPomodoros: d.estimatedPomodoros
           });
-          if (newId && goalMins !== 25) {
-            state.focusGoals[newId] = goalMins;
-            localStorage.setItem(FOCUS_GOALS_KEY, JSON.stringify(state.focusGoals));
+          if (newId) {
+            if (goalMins !== 25) {
+              state.focusGoals[newId] = goalMins;
+              localStorage.setItem(FOCUS_GOALS_KEY, JSON.stringify(state.focusGoals));
+            }
+            if (d.reminderLead !== null) {
+              state.reminders.taskLeadOverrides[newId] = d.reminderLead;
+              saveReminderPrefs();
+            }
           }
         } else {
           const taskId = state.editingTaskId;
-          state.focusGoals[taskId] = goalMins;
+          if (goalMins === 25) delete state.focusGoals[taskId];
+          else state.focusGoals[taskId] = goalMins;
           localStorage.setItem(FOCUS_GOALS_KEY, JSON.stringify(state.focusGoals));
+
+          if (d.reminderLead === null) delete state.reminders.taskLeadOverrides[taskId];
+          else state.reminders.taskLeadOverrides[taskId] = d.reminderLead;
+          saveReminderPrefs();
 
           const existing = state.tasks.find((t) => t.id === taskId);
           const snapshot = existing ? { ...existing } : null;
           if (existing) {
             existing.title = title.slice(0, 140);
             existing.notes = notes;
-            existing.priority = priority;
+            existing.priority = d.priority;
+            existing.pinned = d.pinned;
             existing.recurrence = recurrence;
-            existing.tags = tags;
+            existing.tags = [...d.tags];
+            existing.subtasks = d.subtasks.map((s) => ({ ...s }));
+            existing.estimatedPomodoros = d.estimatedPomodoros;
             if (projectId) existing.projectId = projectId; else delete existing.projectId;
-            if (dueAtMillis) existing.dueAtMillis = dueAtMillis; else delete existing.dueAtMillis;
+            if (d.dueAtMillis) existing.dueAtMillis = d.dueAtMillis; else delete existing.dueAtMillis;
             scheduleWorkspaceRender();
           }
 
@@ -2067,11 +2935,14 @@
             await updateDoc(doc(db, "users", uid, "tasks", taskId), {
               title: title.slice(0, 140),
               notes,
-              priority,
+              pinned: d.pinned,
+              priority: d.priority,
               recurrence,
               projectId: projectId || deleteField(),
-              dueAtMillis: dueAtMillis || deleteField(),
-              tags,
+              dueAtMillis: d.dueAtMillis || deleteField(),
+              tags: d.tags.slice(0, 8),
+              subtasks: d.subtasks.slice(0, 20),
+              estimatedPomodoros: d.estimatedPomodoros,
               updatedAt: serverTimestamp()
             });
           } catch (err) {
@@ -2104,14 +2975,53 @@
       }
     });
 
+    // Cloud List Create Modal (Color swatches + Icon picker matching CreateProjectOverlay)
+    function renderProjectModalPickers() {
+      const sw = $("projectColorSwatches");
+      sw.replaceChildren();
+      for (const hex of PROJECT_COLORS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "color-swatch" + (state.newProjectDraft.colorHex === hex ? " selected" : "");
+        btn.style.backgroundColor = hex;
+        btn.setAttribute("aria-label", "Select color " + hex);
+        btn.addEventListener("click", () => {
+          state.newProjectDraft.colorHex = hex;
+          renderProjectModalPickers();
+        });
+        sw.appendChild(btn);
+      }
+
+      const ic = $("projectIconRow");
+      ic.replaceChildren();
+      for (const [key, label] of PROJECT_ICONS) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "pill" + (state.newProjectDraft.iconKey === key ? " active" : "");
+        b.textContent = label;
+        b.addEventListener("click", () => {
+          state.newProjectDraft.iconKey = key;
+          renderProjectModalPickers();
+        });
+        ic.appendChild(b);
+      }
+    }
+
+    function openProjectModal() {
+      $("newProjectName").value = "";
+      state.newProjectDraft = { colorHex: PROJECT_COLORS[0], iconKey: "folder" };
+      renderProjectModalPickers();
+      $("projectModal").classList.remove("hidden");
+    }
+
     $("closeProjectModalBtn").addEventListener("click", () => $("projectModal").classList.add("hidden"));
     $("createProjectBtn").addEventListener("click", async () => {
       const uid = state.user?.uid;
       const name = $("newProjectName").value.trim().slice(0, 50);
       if (!uid || !name) return;
       const newRef = doc(collection(db, "users", uid, "projects"));
-      const colorHex = $("newProjectColor").value || "#2EE6A6";
-      const optimisticProject = { id: newRef.id, userId: uid, name, colorHex, iconKey: "folder" };
+      const { colorHex, iconKey } = state.newProjectDraft;
+      const optimisticProject = { id: newRef.id, userId: uid, name, colorHex, iconKey };
       state.projects = [...state.projects, optimisticProject].sort((a, b) => (a.name || "").localeCompare(b.name || ""));
       $("projectModal").classList.add("hidden");
       scheduleWorkspaceRender();
@@ -2120,7 +3030,7 @@
           userId: uid,
           name,
           colorHex,
-          iconKey: "folder",
+          iconKey,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp()
         });
@@ -2131,6 +3041,12 @@
       }
     });
 
+    // Search & Tabs
+    $("topSearchToggleBtn").addEventListener("click", () => {
+      state.searchVisible = !state.searchVisible;
+      scheduleWorkspaceRender();
+      if (state.searchVisible) $("searchInput").focus();
+    });
     $("searchInput").addEventListener("input", (e) => {
       state.searchQuery = e.target.value;
       scheduleWorkspaceRender();
@@ -2144,23 +3060,28 @@
       state.activeTab = tab;
       $("tabTasksBtn").classList.toggle("active", tab === "TASKS");
       $("tabFocusBtn").classList.toggle("active", tab === "FOCUS");
+      $("tabTasksBtn").setAttribute("aria-selected", String(tab === "TASKS"));
+      $("tabFocusBtn").setAttribute("aria-selected", String(tab === "FOCUS"));
       $("tasksPanel").classList.toggle("hidden", tab !== "TASKS");
       $("focusPanel").classList.toggle("hidden", tab !== "FOCUS");
+      $("topSearchToggleBtn").classList.toggle("hidden", tab !== "TASKS");
       renderFocusSection();
     }
 
     $("tabTasksBtn").addEventListener("click", () => switchTab("TASKS"));
     $("tabFocusBtn").addEventListener("click", () => switchTab("FOCUS"));
 
-    // Focus Stopwatch
+    // Focus Stopwatch (with 12-o'clock cue marker + overtime arc matching FocusScreen.kt)
     function selectFocusTask(taskId) {
       stopStopwatch();
       state.stopwatch.linkedTaskId = taskId;
       state.stopwatch.elapsedSeconds = 0;
       state.stopwatch.targetNotified = false;
-      state.stopwatch.targetMinutes = Number(state.focusGoals[taskId] || 25);
+      state.stopwatch.targetMinutes = taskId ? Number(state.focusGoals[taskId] || 25) : 25;
       renderFocusSection();
     }
+
+    $("clearFocusTaskBtn").addEventListener("click", () => selectFocusTask(null));
 
     function stopStopwatch() {
       if (state.stopwatch.timerId) {
@@ -2171,9 +3092,10 @@
     }
 
     function formatClock(secs) {
-      const hrs = Math.floor(secs / 3600);
-      const mins = Math.floor((secs % 3600) / 60);
-      const rem = secs % 60;
+      const safe = Math.max(0, secs);
+      const hrs = Math.floor(safe / 3600);
+      const mins = Math.floor((safe % 3600) / 60);
+      const rem = safe % 60;
       const mm = String(mins).padStart(2, "0");
       const ss = String(rem).padStart(2, "0");
       return hrs > 0 ? hrs + ":" + mm + ":" + ss : mm + ":" + ss;
@@ -2181,27 +3103,58 @@
 
     function updateStopwatchDisplay() {
       const activeTasks = state.tasks.filter((t) => !t.completed);
+      const linkedTask = activeTasks.find((t) => t.id === state.stopwatch.linkedTaskId);
+      const hasTask = Boolean(linkedTask);
       const targetMinutes = state.stopwatch.targetMinutes || 25;
       const targetSeconds = targetMinutes * 60;
       const elapsed = state.stopwatch.elapsedSeconds;
-      const pctRaw = Math.round((elapsed * 100) / targetSeconds);
-      const pctClamped = Math.min(100, pctRaw);
-      const exceeded = elapsed >= targetSeconds;
+      const exceeded = hasTask && elapsed >= targetSeconds;
+      const overtimeSecs = Math.max(0, elapsed - targetSeconds);
+
+      const primaryRatio = hasTask ? Math.min(1, elapsed / targetSeconds) : 0;
+      const bonusRatio = exceeded ? Math.max(0.03, (overtimeSecs % targetSeconds) / targetSeconds) : 0;
+
+      const circOuter = 615.75;
+      const circInner = 515.22;
+      $("focusRingArc").setAttribute("stroke-dashoffset", String(circOuter * (1 - primaryRatio)));
+      $("focusOvertimeArc").classList.toggle("hidden", !exceeded);
+      if (exceeded) {
+        $("focusOvertimeArc").setAttribute("stroke-dashoffset", String(circInner * (1 - bonusRatio)));
+      }
+      $("focusMarkerOuter").classList.toggle("hidden", !hasTask);
+      $("focusMarkerInner").classList.toggle("hidden", !hasTask);
 
       $("focusGoalChip").textContent = exceeded
-        ? "TARGET EXCEEDED · " + targetMinutes + "M GOAL"
+        ? "TARGET REACHED · +" + formatClock(overtimeSecs)
         : "STOPWATCH · " + targetMinutes + "M GOAL";
       $("stopwatchClock").textContent = formatClock(elapsed);
-      $("stopwatchPercentLabel").textContent = pctRaw + "% of " + targetMinutes + "m";
-      $("stopwatchBar").style.width = pctClamped + "%";
-      const circumference = 615.75;
-      $("focusRingArc").setAttribute("stroke-dashoffset", String(circumference * (1 - pctClamped / 100)));
+      const pctRaw = Math.round((elapsed * 100) / targetSeconds);
+      $("stopwatchPercentLabel").textContent = hasTask
+        ? (exceeded ? pctRaw + "% · +" + formatClock(overtimeSecs) + " extra" : pctRaw + "% of " + targetMinutes + "m")
+        : "Focus time";
 
-      const linkedTask = activeTasks.find((t) => t.id === state.stopwatch.linkedTaskId);
+      $("focusTargetLabel").textContent = "Target: " + targetMinutes + "m";
+      const scaleMax = Math.max(targetSeconds, elapsed, 1);
+      const tickPct = Math.max(8, Math.min(100, (targetSeconds * 100) / scaleMax));
+      const elapsedScale = Math.min(1, elapsed / scaleMax);
+      $("stopwatchTargetTick").classList.toggle("hidden", !hasTask);
+      $("stopwatchTargetTick").style.left = tickPct + "%";
+      $("stopwatchBar").style.transform = `scaleX(${hasTask ? elapsedScale : 0})`;
+      $("stopwatchBar").classList.toggle("exceeded", exceeded);
+      $("focusCueStatusLabel").textContent = !hasTask
+        ? "Select a task"
+        : (exceeded ? `${pctRaw}% · +${formatClock(overtimeSecs)} extra` : `${pctRaw}% · ${formatClock(Math.max(0, targetSeconds - elapsed))} left`);
+
       $("focusSelectedTaskHint").textContent = linkedTask
         ? "Focusing on: " + linkedTask.title
-        : "Choose an active task to begin focusing.";
-      $("focusToggleBtn").textContent = state.stopwatch.running ? "Pause" : "Start Stopwatch";
+        : "Choose an active task below before starting.";
+      $("focusToggleBtn").disabled = !hasTask && !state.stopwatch.running;
+      $("focusToggleBtn").textContent = state.stopwatch.running
+        ? "Pause"
+        : (!hasTask ? "Select Task to Start" : "Start Stopwatch");
+      $("focusFinishBtn").classList.toggle("hidden", !(hasTask && elapsed > 0));
+      $("focusResetBtn").disabled = !(elapsed > 0 || state.stopwatch.running);
+      $("clearFocusTaskBtn").classList.toggle("hidden", !hasTask);
     }
 
     function renderFocusPicker(activeTasks) {
@@ -2215,21 +3168,29 @@
         return;
       }
       for (const t of activeTasks) {
+        const isLinked = t.id === state.stopwatch.linkedTaskId;
         const item = document.createElement("button");
         item.type = "button";
         item.className = "task-row";
         item.style.width = "100%";
         item.style.textAlign = "left";
-        item.style.borderColor = t.id === state.stopwatch.linkedTaskId ? "var(--primary)" : "var(--outline-subtle)";
-        const left = document.createElement("div");
-        left.style.flex = "1";
-        left.style.fontWeight = "600";
-        left.textContent = t.title;
+        item.style.borderColor = isLinked ? "var(--primary)" : "var(--outline-subtle)";
+        const leftWrap = document.createElement("div");
+        leftWrap.style.cssText = "flex:1;min-width:0;";
+        const titleDiv = document.createElement("div");
+        titleDiv.style.cssText = "font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+        titleDiv.textContent = t.title;
+        const subDiv = document.createElement("div");
+        subDiv.style.cssText = "font-size:12px;color:var(--text-muted);margin-top:2px;";
+        const goalM = state.focusGoals[t.id] || 25;
+        subDiv.textContent = `Goal: ${goalM}m · ${t.completedPomodoros || 0}/${t.estimatedPomodoros ?? 1} sessions · ${t.focusMinutes || 0}m logged`;
+        leftWrap.append(titleDiv, subDiv);
+
         const right = document.createElement("span");
-        right.className = "pill";
-        right.textContent = (state.focusGoals[t.id] || 25) + "m goal";
-        item.append(left, right);
-        item.addEventListener("click", () => selectFocusTask(t.id));
+        right.className = "pill" + (isLinked ? " active" : "");
+        right.textContent = isLinked ? "Active" : goalM + "m";
+        item.append(leftWrap, right);
+        item.addEventListener("click", () => selectFocusTask(isLinked ? null : t.id));
         picker.appendChild(item);
       }
     }
@@ -2266,10 +3227,8 @@
         if (!state.stopwatch.targetNotified && state.stopwatch.elapsedSeconds >= targetSecs) {
           state.stopwatch.targetNotified = true;
           showNotice(state.stopwatch.targetMinutes + "m focus target reached — keep going!");
-          if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("Tallygrid Focus Target Reached", {
-              body: "You hit your " + state.stopwatch.targetMinutes + "m focus goal!"
-            });
+          if (state.reminders.focusAlertsEnabled) {
+            fireWebPush("Tallygrid Focus Target Reached", "You hit your " + state.stopwatch.targetMinutes + "m focus goal!");
           }
         }
         updateStopwatchDisplay();
@@ -2317,9 +3276,120 @@
       }
     });
 
-    // Account & 6-Digit PIN Management Modal (Cannot disable once enabled; only change)
+    // Notifications & Reminders Modal + Scheduler
+    function fireWebPush(title, body) {
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification(title, { body });
+        } catch {
+          // Ignore if blocked by browser policy
+        }
+      }
+    }
+
+    function renderNotificationsModal() {
+      const supported = "Notification" in window;
+      const perm = supported ? Notification.permission : "denied";
+      $("notifPermText").textContent = !supported
+        ? "Browser notifications are not supported on this device; alerts will show in-app."
+        : perm === "granted"
+          ? "Browser notifications enabled."
+          : perm === "denied"
+            ? "Notifications blocked in browser settings; alerts will still appear in-app."
+            : "Enable browser notifications for background alerts.";
+      $("notifGrantBtn").classList.toggle("hidden", !(supported && perm === "default"));
+      $("togglePushSwitch").classList.toggle("on", state.reminders.pushEnabled);
+      $("toggleFocusAlertsSwitch").classList.toggle("on", state.reminders.focusAlertsEnabled);
+
+      const leadRow = $("defaultLeadRow");
+      leadRow.replaceChildren();
+      for (const [mins, label] of [[0, "At due time"], [15, "15m before"], [60, "1h before"], [-1, "Muted"]]) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "pill" + (state.reminders.defaultLeadMinutes === mins ? " active" : "");
+        b.textContent = label;
+        b.addEventListener("click", () => {
+          state.reminders.defaultLeadMinutes = mins;
+          saveReminderPrefs();
+          renderNotificationsModal();
+        });
+        leadRow.appendChild(b);
+      }
+    }
+
+    $("topNotifyBtn").addEventListener("click", () => {
+      renderNotificationsModal();
+      $("notificationsModal").classList.remove("hidden");
+    });
+    $("closeNotificationsModalBtn").addEventListener("click", () => $("notificationsModal").classList.add("hidden"));
+    $("notifGrantBtn").addEventListener("click", async () => {
+      if ("Notification" in window) {
+        await Notification.requestPermission().catch(() => {});
+        renderNotificationsModal();
+      }
+    });
+    $("togglePushSwitch").addEventListener("click", () => {
+      state.reminders.pushEnabled = !state.reminders.pushEnabled;
+      saveReminderPrefs();
+      $("topNotifyBtn").classList.toggle("active", state.reminders.pushEnabled);
+      renderNotificationsModal();
+    });
+    $("toggleFocusAlertsSwitch").addEventListener("click", () => {
+      state.reminders.focusAlertsEnabled = !state.reminders.focusAlertsEnabled;
+      saveReminderPrefs();
+      renderNotificationsModal();
+    });
+    $("sendTestPushBtn").addEventListener("click", () => {
+      const next = state.tasks.find((t) => !t.completed);
+      const body = next ? `Up next: ${next.title}` : "Your Tallygrid cloud workspace is synced.";
+      fireWebPush("Tallygrid Test Push", body);
+      showNotice("Push notification triggered: " + body);
+    });
+    $("scheduleTestPushBtn").addEventListener("click", () => {
+      $("notificationsModal").classList.add("hidden");
+      showNotice("Push alert scheduled for 5s from now.");
+      setTimeout(() => {
+        const next = state.tasks.find((t) => !t.completed);
+        const body = next ? `Reminder: ${next.title}` : "Scheduled 5s Tallygrid reminder.";
+        fireWebPush("Tallygrid Scheduled Reminder", body);
+        showNotice(body);
+      }, 5000);
+    });
+
+    // Poll every 20s for upcoming task reminders while signed in & unlocked
+    setInterval(() => {
+      if (!state.user || (state.pinConfig && !state.unlocked) || !state.reminders.pushEnabled) return;
+      const now = Date.now();
+      let updatedDelivered = false;
+      for (const task of state.tasks) {
+        if (task.completed || !task.dueAtMillis) continue;
+        const lead = Object.prototype.hasOwnProperty.call(state.reminders.taskLeadOverrides, task.id)
+          ? state.reminders.taskLeadOverrides[task.id]
+          : state.reminders.defaultLeadMinutes;
+        if (lead == null || lead < 0) continue;
+        const triggerAt = task.dueAtMillis - lead * 60000;
+        const deliveryKey = task.id + "_" + task.dueAtMillis + "_" + lead;
+        if (now >= triggerAt && now - triggerAt < 5 * 60000 && !state.deliveredReminders[deliveryKey]) {
+          state.deliveredReminders[deliveryKey] = now;
+          updatedDelivered = true;
+          fireWebPush("Tallygrid Reminder: " + task.title, task.notes || "Scheduled task reminder");
+          showNotice("Reminder: " + task.title);
+        }
+      }
+      if (updatedDelivered) {
+        localStorage.setItem(DELIVERED_REMINDERS_KEY, JSON.stringify(state.deliveredReminders));
+      }
+    }, 20000);
+
+    // Account & 6-Digit PIN Management Modal
     $("accountTriggerBtn").addEventListener("click", () => {
       const active = Boolean(state.pinConfig);
+      const total = state.tasks.length;
+      const done = state.tasks.filter((t) => t.completed).length;
+      $("acctStatTasks").textContent = String(total);
+      $("acctStatDone").textContent = String(done);
+      $("acctStatLists").textContent = String(state.projects.length);
+
       $("accountPinStatusText").textContent = active
         ? "Active · Required for all task access"
         : "Optional · Not enabled";
@@ -2471,45 +3541,66 @@
       }
     );
 
-    // Keyboard digit/backspace/clear support for PIN lock & PIN management screens
+    // Keyboard & TV remote shortcuts
     document.addEventListener("keydown", (e) => {
       const manageOpen = !$("pinManageModal").classList.contains("hidden");
       const lockOpen = !$("pinLockView").classList.contains("hidden");
-      if (!manageOpen && !lockOpen) return;
-      const keypad = manageOpen ? $("pinManageKeypad") : $("pinLockKeypad");
-      const btns = Array.from(keypad.querySelectorAll("button"));
-      if (/^[0-9]$/.test(e.key)) {
-        e.preventDefault();
-        const target = btns.find((b) => b.textContent === e.key);
-        target?.click();
-      } else if (e.key === "Backspace") {
-        e.preventDefault();
-        const target = btns.find((b) => b.textContent === "DEL");
-        target?.click();
-      } else if (e.key === "Escape" && !manageOpen) {
-        e.preventDefault();
-        const target = btns.find((b) => b.textContent === "CLR");
-        target?.click();
+      if (manageOpen || lockOpen) {
+        const keypad = manageOpen ? $("pinManageKeypad") : $("pinLockKeypad");
+        const btns = Array.from(keypad.querySelectorAll("button"));
+        if (/^[0-9]$/.test(e.key)) {
+          e.preventDefault();
+          btns.find((b) => b.textContent === e.key)?.click();
+          return;
+        }
+        if (e.key === "Backspace") {
+          e.preventDefault();
+          btns.find((b) => b.textContent === "DEL")?.click();
+          return;
+        }
+        if (e.key === "Escape" && !manageOpen) {
+          e.preventDefault();
+          btns.find((b) => b.textContent === "CLR")?.click();
+          return;
+        }
+      }
+
+      if (e.key === "Escape") {
+        for (const modalId of ["taskModal", "projectModal", "accountModal", "notificationsModal"]) {
+          if (!$(modalId).classList.contains("hidden")) $(modalId).classList.add("hidden");
+        }
+        if (manageOpen && !state.pinManage.busy) {
+          $("pinManageModal").classList.add("hidden");
+        }
+        return;
+      }
+
+      const tag = document.activeElement?.tagName;
+      const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+      if (!inInput && !$("workspaceView").classList.contains("hidden")) {
+        if (e.key === "/" && state.activeTab === "TASKS") {
+          e.preventDefault();
+          state.searchVisible = true;
+          renderWorkspace();
+          $("searchInput").focus();
+        } else if (e.key.toLowerCase() === "n" && state.activeTab === "TASKS") {
+          const modalOpen = ["taskModal", "projectModal", "accountModal", "notificationsModal", "pinManageModal"]
+            .some((id) => !$(id).classList.contains("hidden"));
+          if (!modalOpen) {
+            e.preventDefault();
+            openTaskModal(null);
+          }
+        }
       }
     });
 
-    // Backdrop and Escape-key close for workspace modals
-    for (const modalId of ["taskModal", "projectModal", "accountModal"]) {
+    for (const modalId of ["taskModal", "projectModal", "accountModal", "notificationsModal"]) {
       $(modalId).addEventListener("click", (e) => {
         if (e.target === $(modalId)) $(modalId).classList.add("hidden");
       });
     }
     $("pinManageModal").addEventListener("click", (e) => {
       if (e.target === $("pinManageModal") && !state.pinManage.busy) {
-        $("pinManageModal").classList.add("hidden");
-      }
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      for (const modalId of ["taskModal", "projectModal", "accountModal"]) {
-        if (!$(modalId).classList.contains("hidden")) $(modalId).classList.add("hidden");
-      }
-      if (!$("pinManageModal").classList.contains("hidden") && !state.pinManage.busy) {
         $("pinManageModal").classList.add("hidden");
       }
     });
