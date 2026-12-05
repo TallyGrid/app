@@ -254,6 +254,11 @@
       color: var(--urgent);
     }
 
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(255, 92, 119, 0.2);
+      border-color: var(--urgent);
+    }
+
     .icon-btn {
       width: 42px;
       height: 42px;
@@ -1335,6 +1340,16 @@
       }
     }
 
+    .settings-danger-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-color: rgba(255, 92, 119, 0.32);
+      background: linear-gradient(135deg, rgba(255, 92, 119, 0.06), rgba(255, 92, 119, 0.01)), var(--surface);
+    }
+
     .tab-label-short {
       display: none;
     }
@@ -2139,6 +2154,17 @@
           </div>
         </div>
       </div>
+
+      <div class="card settings-danger-card">
+        <div style="flex:1 1 280px;min-width:0;">
+          <div class="sidebar-section-label" style="color:var(--urgent);">Danger Zone</div>
+          <div style="font-weight:700;font-size:16px;color:#FFFFFF;">Delete All Data</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-top:6px;line-height:1.5;">
+            Permanently erase all synced tasks, custom lists, focus history, and local browser preferences. Your Google account and enabled security PIN remain unchanged.
+          </div>
+        </div>
+        <button id="deleteAllDataBtn" class="btn btn-danger" type="button">Delete All Data</button>
+      </div>
     </section>
   </div>
 
@@ -2342,6 +2368,23 @@
     </div>
   </div>
 
+  <!-- Delete All Data Confirmation Modal -->
+  <div id="deleteAllDataModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteAllDataTitle">
+    <div class="modal-panel" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 id="deleteAllDataTitle" class="modal-title" style="color:var(--urgent);">Delete All Data?</h3>
+        <button id="closeDeleteAllDataBtn" class="icon-btn" type="button" aria-label="Close confirmation">&times;</button>
+      </div>
+      <div id="deleteAllDataSummary" style="font-size:13px;color:var(--text-muted);line-height:1.55;">
+        This will permanently delete all of your tasks, custom lists, and local preferences across synced devices. This action cannot be undone.
+      </div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button id="cancelDeleteAllDataBtn" class="btn btn-outline" type="button">Cancel</button>
+        <button id="confirmDeleteAllDataBtn" class="btn btn-danger" type="button">Delete Everything</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
     import {
@@ -2357,12 +2400,14 @@
       deleteDoc,
       deleteField,
       doc,
+      getDocs,
       getFirestore,
       onSnapshot,
       runTransaction,
       serverTimestamp,
       setDoc,
-      updateDoc
+      updateDoc,
+      writeBatch
     } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
 
     const FIREBASE_CONFIG = {
@@ -2474,6 +2519,7 @@
       },
       allowAndroidSignIn: true,
       accessToggleBusy: false,
+      deleteAllBusy: false,
       unsubAccess: null,
       unsubPin: null,
       unsubTasks: null,
@@ -2803,6 +2849,8 @@
       state.settingsOpen = false;
       state.allowAndroidSignIn = true;
       state.accessToggleBusy = false;
+      state.deleteAllBusy = false;
+      $("deleteAllDataModal").classList.add("hidden");
       state.lockInput = "";
       state.failedAttempts = 0;
       state.lockoutUntil = 0;
@@ -2853,7 +2901,7 @@
           state.settingsOpen = false;
           state.lockInput = "";
           $("pinLockError").textContent = "";
-          for (const id of ["taskModal", "projectModal", "notificationsModal", "pinManageModal"]) {
+          for (const id of ["taskModal", "projectModal", "notificationsModal", "pinManageModal", "deleteAllDataModal"]) {
             $(id).classList.add("hidden");
           }
           syncListenersAndViews();
@@ -2999,6 +3047,7 @@
     function renderWorkspace() {
       const total = state.tasks.length;
       const done = state.tasks.filter((t) => t.completed).length;
+      if (state.settingsOpen) renderSettingsPage();
       const focusMins = state.tasks.reduce((sum, t) => sum + Number(t.focusMinutes || 0), 0);
       const rate = total === 0 ? 0 : Math.round((done * 100) / total);
 
@@ -4728,8 +4777,101 @@
         : "Once enabled, this 6-digit PIN cannot be disabled—only changed.";
       $("accountPinActionBtn").textContent = active ? "Change PIN" : "Set 6-Digit PIN";
       $("accountLockNowBtn").classList.toggle("hidden", !active);
+      $("deleteAllDataBtn").disabled = state.deleteAllBusy;
       renderAndroidSignInToggle();
     }
+
+    function openDeleteAllDataModal() {
+      if (state.deleteAllBusy) return;
+      const taskCount = state.tasks.length;
+      const listCount = state.projects.length;
+      $("deleteAllDataSummary").textContent =
+        `This will permanently delete ${taskCount} ${taskCount === 1 ? "task" : "tasks"} and ${listCount} custom ${listCount === 1 ? "list" : "lists"} across all synced devices, and clear local focus goals and notification preferences. This cannot be undone.`;
+      $("confirmDeleteAllDataBtn").disabled = false;
+      $("confirmDeleteAllDataBtn").textContent = "Delete Everything";
+      $("cancelDeleteAllDataBtn").disabled = false;
+      $("deleteAllDataModal").classList.remove("hidden");
+    }
+
+    function closeDeleteAllDataModal() {
+      if (state.deleteAllBusy) return;
+      $("deleteAllDataModal").classList.add("hidden");
+    }
+
+    async function performDeleteAllData() {
+      const uid = state.user?.uid;
+      if (!uid || state.deleteAllBusy) return;
+      state.deleteAllBusy = true;
+      $("deleteAllDataBtn").disabled = true;
+      $("confirmDeleteAllDataBtn").disabled = true;
+      $("confirmDeleteAllDataBtn").textContent = "Deleting...";
+      $("cancelDeleteAllDataBtn").disabled = true;
+
+      try {
+        const [tasksSnap, projectsSnap] = await Promise.all([
+          getDocs(collection(db, "users", uid, "tasks")),
+          getDocs(collection(db, "users", uid, "projects"))
+        ]);
+
+        const refs = [...tasksSnap.docs.map((d) => d.ref), ...projectsSnap.docs.map((d) => d.ref)];
+        const CHUNK_SIZE = 450;
+        for (let i = 0; i < refs.length; i += CHUNK_SIZE) {
+          const batch = writeBatch(db);
+          const slice = refs.slice(i, i + CHUNK_SIZE);
+          for (const ref of slice) {
+            batch.delete(ref);
+          }
+          await batch.commit();
+        }
+
+        // Reset in-memory workspace state & local caches
+        stopStopwatch();
+        state.stopwatch.linkedTaskId = null;
+        state.stopwatch.elapsedSeconds = 0;
+        state.stopwatch.targetMinutes = 25;
+        state.stopwatch.targetNotified = false;
+        state.tasks = [];
+        state.projects = [];
+        state.selectedProjectId = null;
+        state.selectedTag = null;
+        state.smartFilter = "ALL";
+        state.searchQuery = "";
+        state.editingTaskId = null;
+        state.focusGoals = {};
+        state.deliveredReminders = {};
+        state.reminders = {
+          pushEnabled: true,
+          focusAlertsEnabled: true,
+          defaultLeadMinutes: 15,
+          taskLeadOverrides: {}
+        };
+        try {
+          localStorage.removeItem(FOCUS_GOALS_KEY);
+          localStorage.removeItem(DELIVERED_REMINDERS_KEY);
+          localStorage.removeItem(REMINDER_PREFS_KEY);
+        } catch {
+          // Ignore storage removal errors
+        }
+
+        $("deleteAllDataModal").classList.add("hidden");
+        renderWorkspace();
+        renderSettingsPage();
+        showNotice(`Deleted all workspace data (${tasksSnap.size} ${tasksSnap.size === 1 ? "task" : "tasks"}, ${projectsSnap.size} ${projectsSnap.size === 1 ? "list" : "lists"}).`);
+      } catch (err) {
+        showNotice("Failed to delete all data: " + (err?.message || "Unknown error"), true);
+      } finally {
+        state.deleteAllBusy = false;
+        $("deleteAllDataBtn").disabled = false;
+        $("confirmDeleteAllDataBtn").disabled = false;
+        $("confirmDeleteAllDataBtn").textContent = "Delete Everything";
+        $("cancelDeleteAllDataBtn").disabled = false;
+      }
+    }
+
+    $("deleteAllDataBtn").addEventListener("click", openDeleteAllDataModal);
+    $("closeDeleteAllDataBtn").addEventListener("click", closeDeleteAllDataModal);
+    $("cancelDeleteAllDataBtn").addEventListener("click", closeDeleteAllDataModal);
+    $("confirmDeleteAllDataBtn").addEventListener("click", performDeleteAllData);
 
     function openSettingsPage() {
       state.settingsOpen = true;
@@ -4956,6 +5098,10 @@
             closedModal = true;
           }
         }
+        if (!$("deleteAllDataModal").classList.contains("hidden") && !state.deleteAllBusy) {
+          $("deleteAllDataModal").classList.add("hidden");
+          closedModal = true;
+        }
         if (manageOpen && !state.pinManage.busy) {
           $("pinManageModal").classList.add("hidden");
           closedModal = true;
@@ -4975,7 +5121,7 @@
           renderWorkspace();
           $("searchInput").focus();
         } else if (e.key.toLowerCase() === "n" && (state.activeTab === "TASKS" || state.activeTab === "CALENDAR")) {
-          const modalOpen = ["taskModal", "projectModal", "notificationsModal", "pinManageModal"]
+          const modalOpen = ["taskModal", "projectModal", "notificationsModal", "pinManageModal", "deleteAllDataModal"]
             .some((id) => !$(id).classList.contains("hidden"));
           if (!modalOpen) {
             e.preventDefault();
@@ -5008,6 +5154,11 @@
     $("pinManageModal").addEventListener("click", (e) => {
       if (e.target === $("pinManageModal") && !state.pinManage.busy) {
         $("pinManageModal").classList.add("hidden");
+      }
+    });
+    $("deleteAllDataModal").addEventListener("click", (e) => {
+      if (e.target === $("deleteAllDataModal") && !state.deleteAllBusy) {
+        $("deleteAllDataModal").classList.add("hidden");
       }
     });
   </script>
