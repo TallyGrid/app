@@ -2253,7 +2253,7 @@
             <div class="sidebar-section-label">Connected Devices</div>
             <div style="font-weight:700;font-size:16px;color:#FFFFFF;">Android App Access</div>
             <div style="font-size:13px;color:var(--text-muted);margin-top:6px;line-height:1.5;">
-              Control whether the Tallygrid Android app is allowed to sign in to this Google account. Automatically disabled while 2FA (30s code) is active.
+              Control whether the Tallygrid Android app is allowed to sign in to this Google account.
             </div>
           </div>
           <div class="switch-row">
@@ -2497,7 +2497,7 @@
       </div>
 
       <div id="totpSetupNotice" class="notice-banner" style="margin-top:0;">
-        While 2FA is active, Android app sign-in is automatically disabled. Switching back to the 6-digit PIN re-enables Android sign-in.
+        Once enabled, account lock cannot be removed—you can switch between 30s 2FA and a 6-digit PIN anytime.
       </div>
 
       <!-- Optional PIN Verification Gate when switching from existing 6-digit PIN -->
@@ -3557,28 +3557,6 @@
       syncViewsOnly();
     }
 
-    async function enforceAndroidBlockedWhileTotpActive(uid) {
-      if (!uid || !isTotpActive() || !state.accessDocLoaded || state.allowAndroidSignIn === false) return;
-      try {
-        const accessRef = doc(db, "users", uid, "security", "access");
-        await runTransaction(db, async (tx) => {
-          const snap = await tx.get(accessRef);
-          if (snap.exists()) {
-            tx.update(accessRef, { allowAndroidSignIn: false, updatedAt: serverTimestamp() });
-          } else {
-            tx.set(accessRef, {
-              userId: uid,
-              allowAndroidSignIn: false,
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp()
-            });
-          }
-        });
-      } catch {
-        // Handled on explicit 2FA write or access check
-      }
-    }
-
     onAuthStateChanged(auth, (user) => {
       if (state.unsubPin) {
         state.unsubPin();
@@ -3642,8 +3620,6 @@
         (snap) => {
           state.totpConfig = snap.exists() ? snap.data() : null;
           state.totpResolved = true;
-          enforceAndroidBlockedWhileTotpActive(user.uid);
-          renderAndroidSignInToggle();
           syncListenersAndViews();
         },
         (err) => {
@@ -3657,7 +3633,6 @@
         (snap) => {
           state.accessDocLoaded = true;
           state.allowAndroidSignIn = snap.exists() ? snap.data()?.allowAndroidSignIn !== false : true;
-          enforceAndroidBlockedWhileTotpActive(user.uid);
           renderAndroidSignInToggle();
         },
         () => {
@@ -5528,24 +5503,18 @@
     }, 20000);
 
     function renderAndroidSignInToggle() {
-      const lockedByTotp = isTotpActive();
-      const allowed = !lockedByTotp && state.allowAndroidSignIn !== false;
+      const allowed = state.allowAndroidSignIn !== false;
       const btn = $("accountAndroidSignInSwitch");
       const status = $("accountAndroidSignInStatus");
       if (!btn || !status) return;
       btn.classList.toggle("on", allowed);
-      btn.classList.toggle("disabled", lockedByTotp);
-      btn.disabled = lockedByTotp || state.accessToggleBusy;
+      btn.classList.remove("disabled");
+      btn.disabled = state.accessToggleBusy;
       btn.setAttribute("aria-checked", String(allowed));
-      if (lockedByTotp) {
-        status.textContent = "Off · Disabled automatically while 2FA (30s code) is enabled";
-        status.style.color = "var(--medium)";
-      } else {
-        status.textContent = allowed
-          ? "On · Android devices can sign in to this account"
-          : "Off · Android app sign-in is blocked for this account";
-        status.style.color = allowed ? "var(--text-muted)" : "var(--urgent)";
-      }
+      status.textContent = allowed
+        ? "On · Android devices can sign in to this account"
+        : "Off · Android app sign-in is blocked for this account";
+      status.style.color = allowed ? "var(--text-muted)" : "var(--urgent)";
     }
 
     // Account, Android Access, PIN & 2FA Full-Page Settings View
@@ -5561,14 +5530,14 @@
         $("accountSecurityHeading").textContent = "2FA Authenticator (30s Code)";
         $("accountPinStatusText").textContent = "Active · 6-digit 30-second authenticator code";
         $("accountPinNoteText").textContent =
-          "Authenticator verification is required to unlock tasks. Android sign-in is disabled until you switch back to the 6-digit PIN.";
+          "Authenticator verification is required to unlock tasks on web and Android. You can switch back to a 6-digit PIN anytime.";
         $("accountPinActionBtn").textContent = "Switch to 6-Digit PIN";
         $("accountTotpActionBtn").classList.add("hidden");
       } else if (mode === "PIN") {
         $("accountSecurityHeading").textContent = "Account 6-Digit PIN";
         $("accountPinStatusText").textContent = "Active · 6-digit PIN required for task access";
         $("accountPinNoteText").textContent =
-          "You can change your 6-digit PIN anytime or switch to 6-digit 30-second 2FA (which turns off Android sign-in).";
+          "You can change your 6-digit PIN anytime or switch to 6-digit 30-second 2FA.";
         $("accountPinActionBtn").textContent = "Change PIN";
         $("accountTotpActionBtn").textContent = "Switch to 2FA (30s)";
         $("accountTotpActionBtn").classList.remove("hidden");
@@ -5699,10 +5668,6 @@
     $("accountAndroidSignInSwitch").addEventListener("click", async () => {
       const uid = state.user?.uid;
       if (!uid || state.accessToggleBusy) return;
-      if (isTotpActive()) {
-        showNotice("Android sign-in stays disabled while 2FA (30s code) is enabled. Switch back to 6-digit PIN to re-enable Android sign-in.", true);
-        return;
-      }
       const prev = state.allowAndroidSignIn !== false;
       const next = !prev;
       state.accessToggleBusy = true;
@@ -5775,7 +5740,7 @@
       const m = state.pinManage;
       if (m.mode === "SWITCH_FROM_2FA") {
         $("pinManageTitle").textContent = "Switch Back to 6-Digit PIN";
-        $("pinManageBanner").textContent = "Switching back to a 6-digit PIN will automatically re-enable Android app sign-in.";
+        $("pinManageBanner").textContent = "Verify your current 30s authenticator code, then choose your new 6-digit PIN.";
         $("pinManageBanner").classList.remove("hidden");
         $("pinManageTotpTimerWrap").classList.toggle("hidden", m.step !== 0);
         $("pinManageStepLabel").textContent =
@@ -5870,12 +5835,10 @@
               const hashed = await hashPin(entered);
               const pinRef = doc(db, "users", uid, "security", "pin");
               const totpRef = doc(db, "users", uid, "security", "totp");
-              const accessRef = doc(db, "users", uid, "security", "access");
               await runTransaction(db, async (tx) => {
-                const [pinSnap, totpSnap, accessSnap] = await Promise.all([
+                const [pinSnap, totpSnap] = await Promise.all([
                   tx.get(pinRef),
-                  tx.get(totpRef),
-                  tx.get(accessRef)
+                  tx.get(totpRef)
                 ]);
                 if (pinSnap.exists()) {
                   tx.update(pinRef, {
@@ -5900,25 +5863,11 @@
                     updatedAt: serverTimestamp()
                   });
                 }
-                if (accessSnap.exists()) {
-                  tx.update(accessRef, {
-                    allowAndroidSignIn: true,
-                    updatedAt: serverTimestamp()
-                  });
-                } else {
-                  tx.set(accessRef, {
-                    userId: uid,
-                    allowAndroidSignIn: true,
-                    createdAt: serverTimestamp(),
-                    updatedAt: serverTimestamp()
-                  });
-                }
               });
               state.unlocked = true;
-              state.allowAndroidSignIn = true;
               $("pinManageModal").classList.add("hidden");
               renderSettingsPage();
-              showNotice("Switched to 6-digit PIN. Android sign-in is enabled again.");
+              showNotice("Switched to 6-digit PIN.");
             } catch (err) {
               m.digits = "";
               $("pinManageError").textContent = err?.message || "Failed to switch to 6-digit PIN";
@@ -6129,12 +6078,8 @@
         }
 
         const totpRef = doc(db, "users", uid, "security", "totp");
-        const accessRef = doc(db, "users", uid, "security", "access");
         await runTransaction(db, async (tx) => {
-          const [totpSnap, accessSnap] = await Promise.all([
-            tx.get(totpRef),
-            tx.get(accessRef)
-          ]);
+          const totpSnap = await tx.get(totpRef);
           if (totpSnap.exists()) {
             tx.update(totpRef, {
               enabled: true,
@@ -6154,26 +6099,12 @@
               updatedAt: serverTimestamp()
             });
           }
-          if (accessSnap.exists()) {
-            tx.update(accessRef, {
-              allowAndroidSignIn: false,
-              updatedAt: serverTimestamp()
-            });
-          } else {
-            tx.set(accessRef, {
-              userId: uid,
-              allowAndroidSignIn: false,
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp()
-            });
-          }
         });
 
         state.unlocked = true;
-        state.allowAndroidSignIn = false;
         $("totpSetupModal").classList.add("hidden");
         renderSettingsPage();
-        showNotice("6-digit 30s 2FA enabled. Android sign-in is disabled while 2FA is active.");
+        showNotice("6-digit 30s 2FA enabled.");
       } catch (err) {
         $("totpSetupError").textContent = err?.message || "Failed to enable 2FA.";
       } finally {
